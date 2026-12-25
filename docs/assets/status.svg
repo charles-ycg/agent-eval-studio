@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="366" height="24" viewBox="0 0 366 24" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="13" fill="white">
+  <title>Version 0.4.0 · Python 3.10+ · MIT · CI workflow</title>
+  <g transform="translate(0 0)"><rect width="64" height="24" rx="5" fill="#3d49b5"/><text x="32" y="16.5">0.4.0</text></g>
+  <g transform="translate(71 0)"><rect width="119" height="24" rx="5" fill="#334564"/><text x="59.5" y="16.5">Python 3.10+</text></g>
+  <g transform="translate(197 0)"><rect width="49" height="24" rx="5" fill="#0b735a"/><text x="24.5" y="16.5">MIT</text></g>
+  <g transform="translate(253 0)"><rect width="113" height="24" rx="5" fill="#4b5877"/><text x="56.5" y="16.5">CI workflow</text></g>
+</svg>

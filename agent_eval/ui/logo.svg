@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Agent Eval Studio</title>
+  <rect width="64" height="64" rx="16" fill="#3544B7"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#AAB9FF" stroke-width="5" d="M14 18h11c11 0 11 28 22 28h3"/>
+    <path stroke="#3544B7" stroke-width="12" d="M14 46h7c11 0 15-28 26-28h3"/>
+    <path stroke="white" stroke-width="5" d="M14 46h7c11 0 15-28 26-28h3"/>
+  </g>
+  <g fill="#fff"><circle cx="15" cy="18" r="5"/><circle cx="15" cy="46" r="5"/></g>
+  <circle fill="#71E9D4" cx="49" cy="18" r="6"/>
+  <circle fill="#AAB9FF" cx="49" cy="46" r="5"/>
+</svg>

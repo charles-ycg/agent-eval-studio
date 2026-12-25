@@ -1,0 +1,20 @@
+include README_CN.md README.en.md 项目总览.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include CODE_OF_CONDUCT.md GOVERNANCE.md MAINTAINERS.md ROADMAP.md CITATION.cff NOTICE
+include .gitignore .env.example .dockerignore Dockerfile compose.yaml
+recursive-include .github *.md *.yml
+recursive-include docs *.md *.jpg *.svg *.gif
+include tests/*.py tests/*.cjs
+include scripts/quality.py scripts/package.py
+
+# List public fixtures explicitly. Keep local traces, downloads and virtual environments out.
+include examples/*.py examples/*.md examples/messages.json
+include benchmarks/*/*.py benchmarks/*/*.md
+include benchmarks/performance/measured.json benchmarks/tau2/results.json
+include benchmarks/tool_handoff/cases.json benchmarks/tool_handoff/studio_checks.json
+include benchmarks/tool_handoff/external.json benchmarks/tool_handoff/requirements-*.txt
+include integrations/*/*.py integrations/*/*.md
+include integrations/langgraph/parallel/*.py integrations/langgraph/parallel/README.md
+include integrations/langgraph/parallel/sample.json integrations/openai_agents/sample.json
+include integrations/swarm/models.sha256 integrations/swarm/requirements.txt
+include integrations/spring-ai/.gitignore integrations/spring-ai/pom.xml integrations/spring-ai/sample.json
+recursive-include integrations/spring-ai/src *.java

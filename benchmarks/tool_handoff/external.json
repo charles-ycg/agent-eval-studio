@@ -1,0 +1,561 @@
+{
+  "versions": {
+    "agentevals": "0.0.9",
+    "deepeval": "4.3.7"
+  },
+  "cases_sha256": "d56103b07d5774693b72243955c008ee4d13961a002a4eb3338222e73c84a203",
+  "rows": [
+    {
+      "id": "C01",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C02",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 0.6666666666666666,
+          "success": false,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C03",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 0.6666666666666666,
+          "success": false,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C04",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C05",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C06",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C07",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C08",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 0.6666666666666666,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 0.6666666666666666,
+          "success": false,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C09",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": false,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 1.0
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "agentevals": {
+        "strict": {
+          "key": "trajectory_strict_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "unordered": {
+          "key": "trajectory_unordered_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "subset": {
+          "key": "trajectory_subset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        },
+        "superset": {
+          "key": "trajectory_superset_match",
+          "score": true,
+          "comment": null,
+          "metadata": null
+        }
+      },
+      "deepeval": {
+        "default": {
+          "score": 1.0,
+          "success": true,
+          "threshold": 0.5
+        },
+        "io": {
+          "score": 0.6666666666666666,
+          "success": false,
+          "threshold": 1.0
+        },
+        "exact_io": {
+          "score": 0.0,
+          "success": false,
+          "threshold": 1.0
+        }
+      }
+    }
+  ]
+}

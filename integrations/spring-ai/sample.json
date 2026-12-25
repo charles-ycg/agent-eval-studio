@@ -1,0 +1,84 @@
+[
+  {
+    "id": "SPR-01",
+    "group": "Spring AI",
+    "title": "检查构建 B17 的查询和答复",
+    "events": [
+      {
+        "type": "user",
+        "name": "用户输入",
+        "agent": "user",
+        "turn": 1,
+        "data": {
+          "text": "查询构建 B17 的结果"
+        }
+      },
+      {
+        "type": "tool",
+        "name": "get_build",
+        "agent": "assistant",
+        "turn": 1,
+        "data": {
+          "arguments": {
+            "id": "B17"
+          },
+          "call_id": "call17"
+        }
+      },
+      {
+        "type": "result",
+        "name": "get_build",
+        "agent": "tool",
+        "turn": 1,
+        "data": {
+          "text": "B17 通过",
+          "call_id": "call17"
+        }
+      },
+      {
+        "type": "answer",
+        "name": "助手答复",
+        "agent": "assistant",
+        "turn": 1,
+        "data": {
+          "text": "构建 B17 通过。"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "id": "build",
+        "label": "查询指定构建",
+        "kind": "equals",
+        "where": {
+          "type": "tool",
+          "name": "get_build"
+        },
+        "path": "data.arguments.id",
+        "value": "B17"
+      },
+      {
+        "id": "order",
+        "label": "收到回执后答复",
+        "kind": "before",
+        "where": {
+          "type": "result",
+          "name": "get_build"
+        },
+        "then": {
+          "type": "answer"
+        }
+      },
+      {
+        "id": "answer",
+        "label": "答复提及该构建结果",
+        "kind": "contains",
+        "where": {
+          "type": "answer"
+        },
+        "path": "data.text",
+        "value": "B17 通过"
+      }
+    ]
+  }
+]

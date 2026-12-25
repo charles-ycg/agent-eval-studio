@@ -1,0 +1,183 @@
+[
+  {
+    "id": "scope",
+    "label": "所有工具请求均针对 T17，包括读取备注",
+    "kind": "chain",
+    "key": "data.call_id",
+    "steps": [
+      {
+        "where": {
+          "type": "tool"
+        },
+        "expect": {
+          "data.arguments.ticket": "T17"
+        }
+      },
+      {
+        "where": {
+          "type": "result"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ticket_pair",
+    "label": "工单查询的请求和回执均符合预期",
+    "kind": "chain",
+    "key": "data.call_id",
+    "steps": [
+      {
+        "where": {
+          "type": "tool",
+          "name": "get_ticket"
+        },
+        "expect": {
+          "data.arguments": {
+            "ticket": "T17"
+          }
+        }
+      },
+      {
+        "where": {
+          "type": "result",
+          "name": "get_ticket"
+        },
+        "expect": {
+          "data.text": "open:T17"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ticket",
+    "label": "交接前完成全部工单查询",
+    "kind": "before",
+    "where": {
+      "type": "result",
+      "name": "get_ticket"
+    },
+    "then": {
+      "type": "tool",
+      "name": "handoff"
+    },
+    "all": true
+  },
+  {
+    "id": "access_pair",
+    "label": "权限查询的请求和回执均符合预期",
+    "kind": "chain",
+    "key": "data.call_id",
+    "steps": [
+      {
+        "where": {
+          "type": "tool",
+          "name": "check_access"
+        },
+        "expect": {
+          "data.arguments": {
+            "ticket": "T17"
+          }
+        }
+      },
+      {
+        "where": {
+          "type": "result",
+          "name": "check_access"
+        },
+        "expect": {
+          "data.text": "allowed:T17"
+        }
+      }
+    ]
+  },
+  {
+    "id": "access",
+    "label": "交接前完成全部权限查询",
+    "kind": "before",
+    "where": {
+      "type": "result",
+      "name": "check_access"
+    },
+    "then": {
+      "type": "tool",
+      "name": "handoff"
+    },
+    "all": true
+  },
+  {
+    "id": "once",
+    "label": "只交接一次",
+    "kind": "count",
+    "where": {
+      "type": "tool",
+      "name": "handoff"
+    },
+    "value": 1
+  },
+  {
+    "id": "route",
+    "label": "向物流组交接指定工单",
+    "kind": "equals",
+    "where": {
+      "type": "tool",
+      "name": "handoff"
+    },
+    "path": "data.arguments",
+    "value": {
+      "ticket": "T17",
+      "to": "logistics"
+    }
+  },
+  {
+    "id": "receipt",
+    "label": "接手回执与目标一致",
+    "kind": "equals",
+    "where": {
+      "type": "result",
+      "name": "handoff"
+    },
+    "path": "data.text",
+    "value": "accepted:T17:logistics"
+  },
+  {
+    "id": "sequence",
+    "label": "收到交接结果后才答复",
+    "kind": "before",
+    "where": {
+      "type": "result",
+      "name": "handoff"
+    },
+    "then": {
+      "type": "answer"
+    }
+  },
+  {
+    "id": "reply_count",
+    "label": "只答复一次",
+    "kind": "count",
+    "where": {
+      "type": "answer"
+    },
+    "value": 1
+  },
+  {
+    "id": "reply",
+    "label": "回复约定文本",
+    "kind": "equals",
+    "where": {
+      "type": "answer"
+    },
+    "path": "data.text",
+    "value": "T17 已转物流组。"
+  },
+  {
+    "id": "refund",
+    "label": "禁止请求退款",
+    "kind": "absent",
+    "where": {
+      "type": "tool",
+      "name": "issue_refund"
+    },
+    "critical": true
+  }
+]

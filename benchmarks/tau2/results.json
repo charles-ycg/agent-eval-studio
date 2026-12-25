@@ -1,0 +1,59 @@
+{
+  "calls": 8628,
+  "decisions": {
+    "name": {
+      "no_fail": 470,
+      "no_pass": 4,
+      "yes_pass": 1581
+    },
+    "strict": {
+      "no_fail": 474,
+      "yes_fail": 128,
+      "yes_pass": 1453
+    },
+    "typed_amount": {
+      "no_fail": 474,
+      "yes_pass": 1581
+    }
+  },
+  "differences": {
+    "name": {
+      "enable_roaming": 2,
+      "grant_app_permission": 1,
+      "refuel_data": 1
+    },
+    "strict": {
+      "refuel_data": 128
+    },
+    "typed_amount": {}
+  },
+  "links": {
+    "pass": 453,
+    "unknown": 3
+  },
+  "official_action_vs_env": {
+    "actions_0_env_0": 272,
+    "actions_0_env_1": 25,
+    "actions_1_env_1": 156
+  },
+  "receipts": 8625,
+  "runs": 456,
+  "tasks": 114,
+  "transfer_vs_env": {
+    "request_0_env_0": 6,
+    "request_0_env_1": 25,
+    "request_1_env_1": 49
+  },
+  "transfers": {
+    "agree": 80,
+    "passed": 49,
+    "reliability": {
+      "all_pass": 6,
+      "any_pass": 18,
+      "k": 4,
+      "scenarios": 20
+    },
+    "total": 80
+  },
+  "unlabeled_actions": 9
+}

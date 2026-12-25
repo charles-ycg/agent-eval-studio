@@ -1,0 +1,16 @@
+Agent Eval Studio
+Copyright (c) 2026 Agent Eval Studio contributors
+
+The project's code, original artwork, documentation and synthetic fixtures
+are available under the MIT license in LICENSE.
+
+The routing experiments use the mlx-community 4-bit versions of
+Qwen2.5-0.5B-Instruct and Qwen3-0.6B (Apache-2.0) with LangGraph Swarm.
+The support-ticket benchmark records numerical judgments from AgentEvals
+0.0.9 and DeepEval 4.3.7. The Telecom statistics are derived from the
+June 2025 tau2-bench archive, Copyright (c) 2025 Sierra Research.
+See integrations/swarm and benchmarks for versions and reproduction steps.
+
+Model weights, tokenizers, the original Telecom conversations and optional
+third-party software are obtained separately under their upstream terms.
+Names identify the systems tested. No endorsement is implied.

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="210" viewBox="0 0 820 210" role="img" aria-labelledby="title desc">
+  <title id="title">QA-01 · Same answer, different handoff</title>
+  <desc id="desc">Both runs report 12 of 12 tests passed. At step 2, the environment changes from staging to default. The candidate fails the check and scores 70 instead of 100.</desc>
+  <rect x=".75" y=".75" width="818.5" height="208.5" rx="13" fill="#f6f8fc" stroke="#d9e0ed" stroke-width="1.5"/>
+  <g font-family="system-ui, sans-serif" fill="#182338">
+    <rect x="18" y="16" width="26" height="26" rx="7" fill="#2649d9"/>
+    <path d="M23 32h5l3-9 3 10 2-5h4" stroke="white" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <g font-size="16" font-weight="600">
+      <text x="54" y="35">QA-01</text>
+      <text x="236" y="35" fill="#2348d9">#2  ·  environment</text>
+      <text x="473" y="35">#4  ·  answer</text>
+      <text x="687" y="35">Verdict</text>
+    </g>
+    <g fill="white" stroke="#dce2ed">
+      <rect x="16" y="55" width="788" height="62" rx="9"/>
+      <rect x="16" y="129" width="788" height="62" rx="9"/>
+    </g>
+    <g font-size="18" font-weight="600">
+      <text x="34" y="92">Baseline</text>
+      <text x="34" y="166">Candidate</text>
+    </g>
+    <g stroke="#92a0b6" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M165 86h39m-6-6 6 6-6 6 M165 160h39m-6-6 6 6-6 6"/>
+      <path d="M400 86h40m-6-6 6 6-6 6 M400 160h40m-6-6 6 6-6 6"/>
+      <path d="M568 86h41m-6-6 6 6-6 6 M568 160h41m-6-6 6 6-6 6"/>
+    </g>
+    <rect x="230" y="65" width="145" height="42" rx="7" fill="#e9f8f2"/>
+    <rect x="230" y="139" width="145" height="42" rx="7" fill="#ffefec"/>
+    <g font-size="18" font-weight="600">
+      <text x="244" y="92" fill="#08664f">预发</text>
+      <text x="244" y="166" fill="#a52c27">默认</text>
+      <text x="288" y="92" font-size="16" fill="#08664f">staging</text>
+      <text x="288" y="166" font-size="16" fill="#a52c27">default</text>
+    </g>
+    <g font-family="ui-monospace, monospace" font-size="19" font-weight="600" text-anchor="middle">
+      <text x="505" y="93">12/12</text>
+      <text x="505" y="167">12/12</text>
+      <text x="710" y="93" fill="#08664f">PASS · 100</text>
+      <text x="710" y="167" fill="#a52c27">FAIL · 70</text>
+    </g>
+  </g>
+</svg>

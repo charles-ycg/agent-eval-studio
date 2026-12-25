@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN" data-en-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Agent Eval Studio · Workbench">Agent Eval Studio · 评测工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="logo">
+      <img src="/logo.svg" alt="" width="28" height="28">Agent Eval Studio
+    </div>
+    <nav aria-label="工作台" data-en-aria-label="Workbench">
+      <button data-view="report" aria-current="page" data-en="Compare">实验对比</button>
+      <button data-view="datasets" data-en="Datasets">数据集</button>
+      <button data-view="tasks" data-en="History">任务历史</button>
+    </nav>
+    <span class="local" data-en="Local · v0.4.0">本地运行 · v0.4.0</span>
+    <a id="language" href="/?lang=en" aria-label="切换到英语" title="切换语言会重新加载页面，未保存的修改将丢失" data-en-aria-label="Switch to Chinese" data-en-title="Switching languages reloads the page. Unsaved changes will be lost." data-en="中文">EN</a>
+    <button id="upload" title="导入评测输入 JSON，重评已记录的轨迹" data-en-title="Import evaluation input JSON to rescore recorded traces" data-en="Import JSON">导入 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="edit" class="primary" data-en="Edit &amp; rescore">编辑与重评</button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="error" role="alert" hidden></div>
+  <section id="report">
+    <div class="intro">
+      <div>
+        <h1><span id="origin" data-en="Loading experiment…">正在读取实验数据…</span><span class="help"><button type="button" aria-label="门禁说明" aria-describedby="gateTip" data-en-aria-label="About the gate">i</button><span role="tooltip" id="gateTip" hidden></span></span><span id="gate"></span></h1>
+      </div>
+      <div class="tools">
+        <button id="openDemos" popovertarget="demos" data-en="Examples">打开示例</button>
+        <div id="demos" popover role="group" aria-label="本地示例" data-en-aria-label="Local examples">
+          <button id="handoff" popovertarget="demos" popovertargetaction="hide" title="核对并行请求、乱序回执和最终台账" data-en-title="Verify parallel requests, out-of-order receipts and the final ledger" data-en="Parallel pickups">并行取件</button>
+          <button id="demo" popovertarget="demos" popovertargetaction="hide" title="比较七对合成轨迹" data-en-title="Compare seven pairs of synthetic traces" data-en="Collaboration">协作示例</button>
+          <button id="support" popovertarget="demos" popovertargetaction="hide" title="执行两个本地工单脚本" data-en-title="Run two local support scripts" data-en="Run support scripts">运行工单脚本</button>
+          <button id="swarm" popovertarget="demos" popovertargetaction="hide" title="重评已采集的分流轨迹" data-en-title="Rescore recorded routing traces" data-en="Swarm replay">Swarm 回放</button>
+          <button id="order" popovertarget="demos" popovertargetaction="hide" title="对比部门选项对退款和物流分流的影响" data-en-title="Compare how department choices affect refund and shipping routes" data-en="Routing regression">路由退化回放</button>
+          <button id="retry" popovertarget="demos" popovertargetaction="hide" title="模拟预约超时，核对写入次数" data-en-title="Simulate a timeout and check booking writes" data-en="Run booking scripts">运行预约脚本</button>
+        </div>
+        <button id="openExports" popovertarget="exports" disabled data-en="Export JSON">导出 JSON</button>
+        <div id="exports" popover role="group" aria-label="导出原始实验" data-en-aria-label="Export original experiment">
+          <button id="exportStats" popovertarget="exports" popovertargetaction="hide" disabled
+            title="按原始配置顺序汇总，不含名称和轨迹" data-en-title="Original variant order. No names or traces." data-en="Counts only">仅汇总数字</button>
+          <button id="export" popovertarget="exports" popovertargetaction="hide" disabled
+            title="包含所有输入、答复和事件，分享前请检查敏感信息" data-en-title="Includes messages and events. Check for sensitive data before sharing." data-en="Report with full traces">原报告（含完整轨迹）</button>
+        </div>
+        <button id="store" class="primary" disabled data-en="Save dataset">保存数据集</button>
+      </div>
+    </div>
+    <small id="numberNote" hidden data-en="This browser may round large integers or omit decimal places. Export the original report for exact values.">此浏览器可能舍入大整数或省略小数位，精确值见导出的原报告。</small>
+    <div class="panel desk">
+      <section id="matrix" aria-label="实验配置" hidden data-en-aria-label="Experiment settings">
+        <div class="comparison">
+          <div class="pair">
+            <label id="referenceLabel" data-en="Reference">对照组<select id="reference" aria-label="对照组" data-en-aria-label="Reference"></select></label>
+            <button id="swap" aria-label="互换两组" title="互换两组" data-en-aria-label="Swap variants" data-en-title="Swap variants">⇄</button>
+            <label data-en="Current">当前组<select id="current" aria-label="当前组" data-en-aria-label="Current"></select></label>
+          </div>
+          <span id="scope" aria-live="polite"></span>
+          <button id="toggleMatrix" aria-expanded="false" aria-controls="variants" data-en="Settings">配置明细</button>
+        </div>
+        <div id="variants" hidden></div>
+      </section>
+      <section id="summary" aria-live="polite" aria-label="评测概要" data-en-aria-label="Evaluation summary"></section>
+      <section id="slices" aria-label="分组分析" hidden data-en-aria-label="Breakdown">
+        <span class="help" id="sliceHelp">
+          <button type="button" aria-label="分组统计说明" aria-describedby="sliceTip" data-en-aria-label="About the breakdown">i</button>
+          <span role="tooltip" id="sliceTip" hidden data-en="Select a role to locate a check or a category to filter cases. Each role counts once per case, including optional checks. Coverage requires a complete trace and a verdict for each check. Deltas count passes.">点角色定位检查项，点分类筛选用例。角色按用例统计，包含可选检查。轨迹完整且每项都有结论才计入证据覆盖。增减数表示通过条数的变化。</span>
+        </span>
+      </section>
+      <div class="rail">
+        <div class="modes" role="group" aria-label="查看方式" data-en-aria-label="View">
+          <button data-mode="inspect" aria-pressed="true" data-en="Inspect">逐例排查</button>
+          <button data-mode="grid" aria-pressed="false" data-en="Matrix">实验矩阵</button>
+          <button data-mode="trace" aria-pressed="false" data-en="Compare traces">双轨对照</button>
+        </div>
+        <div class="filters">
+          <label class="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+            </svg>
+            <input type="search" id="search" aria-label="搜索用例" placeholder="搜索问题或编号" data-en-aria-label="Search cases" data-en-placeholder="Question or ID">
+          </label>
+          <select id="group" aria-label="业务分类" hidden data-en-aria-label="Category"></select>
+          <select id="filter" aria-label="筛选用例" data-en-aria-label="Filter cases"></select>
+          <small id="count" role="status"></small>
+        </div>
+      </div>
+      <div id="work" class="work">
+        <aside id="list" aria-label="评测用例" data-en-aria-label="Cases"></aside>
+        <div id="focus">
+          <select id="picker" aria-label="选择用例" data-en-aria-label="Select a case"></select>
+          <section id="detail" aria-label="用例详情" data-en-aria-label="Case details"></section>
+        </div>
+      </div>
+      <div id="grid" hidden></div>
+    </div>
+  </section>
+  <section id="datasets" hidden>
+    <div class="intro">
+      <h1 data-en="Datasets">数据集<span class="help"><button type="button" aria-label="数据集版本说明" aria-describedby="dataTip" data-en-aria-label="About dataset versions">i</button><span role="tooltip" id="dataTip" hidden data-en="Reusing a name creates a new version. Existing runs keep their original version.">同名保存会新增版本，已有任务仍使用原版本。</span></span></h1>
+      <div class="tools"><button id="refreshSets" data-en="Refresh">刷新</button><button class="primary" id="storeCurrent" disabled data-en="Save current input">保存当前输入</button></div>
+    </div>
+    <div class="panel" id="sets"></div>
+  </section>
+  <section id="tasks" hidden>
+    <div class="intro">
+      <h1 data-en="History">任务历史<span class="help"><button type="button" aria-label="历史任务说明" aria-describedby="taskTip" data-en-aria-label="About run history">i</button><span role="tooltip" id="taskTip" hidden data-en="Reruns use the original dataset version. Open a report to see results.">重新评测沿用原数据集版本。打开报告可查看验收结果。</span></span></h1>
+      <div class="tools"><button id="refreshTasks" data-en="Refresh">刷新</button><button class="primary" id="selectSet" data-en="Select dataset">选择数据集</button></div>
+    </div>
+    <div class="panel" id="history"></div>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="section-title"><h2 id="editor-title" data-en="Traces and rules">轨迹与规则<span class="help"><button type="button" aria-label="输入格式说明" aria-describedby="editTip" data-en-aria-label="About input formats">i</button><span role="tooltip" id="editTip" hidden data-en="Use a case array, a baseline / candidate pair or a variants list. Rescoring checks recorded traces without calling a model.">支持用例数组、baseline / candidate 对照和 variants 多组实验。重评只检查记录，不会调用模型。</span></span></h2><button id="close" data-en="Cancel">取消</button></div>
+  <textarea id="source" autofocus spellcheck="false" aria-label="JSON 评测数据" data-en-aria-label="Evaluation input (JSON)" aria-describedby="invalid"></textarea>
+  <p id="invalid" role="alert" hidden></p>
+  <div class="end"><button id="save" data-en="Download input JSON ↓">下载输入 JSON ↓</button><button class="primary" id="run" data-en="Rescore →">重评轨迹 →</button></div>
+</dialog>
+<dialog id="action" aria-labelledby="actionTitle" aria-describedby="context">
+  <form id="actionForm" novalidate>
+    <h2 id="actionTitle"></h2>
+    <p id="context"></p>
+    <label id="nameField"><span id="nameLabel"></span><input id="nameInput" required aria-describedby="warning" autocomplete="off"></label>
+    <p id="warning" role="alert" hidden></p>
+    <div class="end"><button type="button" id="cancelAction" data-en="Cancel">取消</button><button type="submit" id="accept" data-en="Confirm">确认</button></div>
+  </form>
+</dialog>
+</body>
+</html>

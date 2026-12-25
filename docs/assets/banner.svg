@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="204" viewBox="0 0 1120 204" role="img" aria-labelledby="title">
+  <title id="title">Agent Eval Studio — Follow each request to its receipt</title>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#464E75"/>
+    </pattern>
+  </defs>
+  <rect width="1120" height="204" fill="#141C38" rx="18"/>
+  <path fill="url(#grid)" d="M641 10H1100V194H641z"/>
+  <g transform="translate(48 50) scale(1.55)">
+    <rect width="64" height="64" rx="16" fill="#3544B7"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#AAB9FF" stroke-width="5" d="M14 18h11c11 0 11 28 22 28h3"/>
+    <path stroke="#3544B7" stroke-width="12" d="M14 46h7c11 0 15-28 26-28h3"/>
+    <path stroke="white" stroke-width="5" d="M14 46h7c11 0 15-28 26-28h3"/>
+  </g>
+  <g fill="#fff"><circle cx="15" cy="18" r="5"/><circle cx="15" cy="46" r="5"/></g>
+  <circle fill="#71E9D4" cx="49" cy="18" r="6"/>
+  <circle fill="#AAB9FF" cx="49" cy="46" r="5"/>
+  </g>
+  <g font-family="Inter,Arial,sans-serif">
+    <text x="176" y="97" font-weight="700" font-size="47" letter-spacing="-1.8" fill="#F9FAFF">Agent Eval Studio</text>
+    <text x="178" y="137" font-size="23" fill="#BBC5E7">Regression tests for multi-agent systems</text>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <path d="M754 58H800C842 58 850 146 898 146H960" stroke="#A6B2FD" stroke-width="4"/>
+    <path id="upper" d="M754 146H800C842 146 850 58 898 58H960" stroke="#141C38" stroke-width="14"/>
+    <path d="M754 146H800C842 146 850 58 898 58H960" stroke="#65E2CC" stroke-width="4"/>
+    <g stroke-width="2.6" fill="#141C38">
+      <g stroke="#A6B2FD"><circle cx="754" cy="58" r="7"/><circle cx="960" cy="146" r="7"/></g>
+      <g stroke="#65E2CC"><circle cx="754" cy="146" r="7"/><circle cx="960" cy="58" r="7"/></g>
+    </g>
+  </g>
+  <g font-family="monospace" font-size="22" font-weight="bold" fill="#F3F4FE">
+    <text x="692" y="65">p1</text><text x="692" y="153">p2</text>
+    <text x="988" y="65">p2</text><text x="988" y="153">p1</text>
+  </g>
+</svg>

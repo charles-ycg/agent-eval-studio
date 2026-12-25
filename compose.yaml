@@ -1,0 +1,24 @@
+services:
+  studio:
+    build: .
+    environment:
+      AGENT_EVAL_CONTAINER: "1"
+    command: ["serve", "--port", "${STUDIO_PORT:-8765}", "--db", "/data/studio/history.sqlite3"]
+    ports:
+      - host_ip: "127.0.0.1"
+        target: ${STUDIO_PORT:-8765}
+        published: "${STUDIO_PORT:-8765}"
+        protocol: tcp
+    volumes:
+      - history:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${STUDIO_PORT:-8765}/', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 3s
+volumes:
+  history:

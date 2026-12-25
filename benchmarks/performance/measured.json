@@ -1,0 +1,15 @@
+{
+  "metadata": {
+    "system": "Darwin",
+    "release": "25.1.0",
+    "arch": "arm64",
+    "python": "CPython 3.13.1",
+    "warmups": 3,
+    "runs": 21,
+    "inputs_sha256": "d056110f2cbb5ed1569cbfcd2e4b8b1f967bc82fbd1f36d39d4f717c14b48b0d"
+  },
+  "p50_ns": {
+    "swarm": 5862083,
+    "chain": 7899667
+  }
+}

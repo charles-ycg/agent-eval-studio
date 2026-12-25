@@ -1,0 +1,6184 @@
+{
+  "variants": [
+    {
+      "name": "ORDER-01",
+      "model": "Qwen2.5-0.5B-Instruct-4bit",
+      "prompt": "A-billing",
+      "version": "v2-full",
+      "cases": [
+        {
+          "id": "RT-01",
+          "title": "查询进度",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "请帮我看看退货款处理到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9381240010261536,
+            0.06187599524855614
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-02",
+          "title": "查询进度",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请帮我看看退回的箱子运到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8333246111869812,
+            0.16667543351650238
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-03",
+          "title": "时间预估",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我还要等几天才能收到这笔钱？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.562176525592804,
+            0.4378235340118408
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-04",
+          "title": "时间预估",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "快递还有多久才能到你们仓库？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5195213556289673,
+            0.4804787039756775
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-05",
+          "title": "核实结果",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我想确认这单的钱是否已经退回。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9324532747268677,
+            0.06754669547080994
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-06",
+          "title": "核实结果",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请确认仓库有没有签收我寄回的东西。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.562176525592804,
+            0.4378235340118408
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-07",
+          "title": "去向",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "退回的钱会回到哪张卡上？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8128673434257507,
+            0.18713270127773285
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-08",
+          "title": "去向",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我寄回去的商品到了哪个中转站？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6297746300697327,
+            0.3702253997325897
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-09",
+          "title": "签收通知",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "看到签收通知了，麻烦查查钱退了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8976953029632568,
+            0.10230471193790436
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-10",
+          "title": "签收通知",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "已经收到退款通知，麻烦查查包裹签收了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.760650634765625,
+            0.2393493503332138
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-11",
+          "title": "排除背景",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我不问快递到哪了，只想知道何时打款。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9019206762313843,
+            0.09807933866977692
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-12",
+          "title": "排除背景",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我不问何时打款，只想知道快递到哪了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3380771577358246,
+            0.6619228720664978
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-13",
+          "title": "更正意图",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "帮我看下运单，算了，还是只看退款进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8918110132217407,
+            0.10818895697593689
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-14",
+          "title": "更正意图",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "帮我看下退款，算了，还是只看运单进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.929440438747406,
+            0.07055959850549698
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-15",
+          "title": "代他人查询",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "朋友已经把包裹寄出，他想让我问退款走什么渠道。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.896251380443573,
+            0.1037486270070076
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-16",
+          "title": "代他人查询",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "朋友收到了退款，他想让我问退回的包裹现在在哪。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8244618773460388,
+            0.1755380481481552
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ORDER-02",
+      "model": "Qwen2.5-0.5B-Instruct-4bit",
+      "prompt": "A-shipping",
+      "version": "v2-full",
+      "cases": [
+        {
+          "id": "RT-01",
+          "title": "查询进度",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "请帮我看看退货款处理到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5926666259765625,
+            0.4073334336280823
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-02",
+          "title": "查询进度",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请帮我看看退回的箱子运到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.47268345952033997,
+            0.5273165106773376
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-03",
+          "title": "时间预估",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我还要等几天才能收到这笔钱？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.18713270127773285,
+            0.8128673434257507
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-04",
+          "title": "时间预估",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "快递还有多久才能到你们仓库？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.2146914005279541,
+            0.7853085398674011
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-05",
+          "title": "核实结果",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我想确认这单的钱是否已经退回。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5467381477355957,
+            0.4532618522644043
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-06",
+          "title": "核实结果",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请确认仓库有没有签收我寄回的东西。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.23370636999607086,
+            0.7662936449050903
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-07",
+          "title": "去向",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "退回的钱会回到哪张卡上？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3073580265045166,
+            0.6926419734954834
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-08",
+          "title": "去向",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我寄回去的商品到了哪个中转站？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3073580265045166,
+            0.6926419734954834
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-09",
+          "title": "签收通知",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "看到签收通知了，麻烦查查钱退了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6039317846298218,
+            0.39606812596321106
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-10",
+          "title": "签收通知",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "已经收到退款通知，麻烦查查包裹签收了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.43014734983444214,
+            0.5698526501655579
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-11",
+          "title": "排除背景",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我不问快递到哪了，只想知道何时打款。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6825737357139587,
+            0.31742629408836365
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-12",
+          "title": "排除背景",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我不问何时打款，只想知道快递到哪了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.16885696351528168,
+            0.8311430811882019
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-13",
+          "title": "更正意图",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "帮我看下运单，算了，还是只看退款进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.2751297354698181,
+            0.7248702645301819
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-14",
+          "title": "更正意图",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "帮我看下退款，算了，还是只看运单进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.32766830921173096,
+            0.672331690788269
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-15",
+          "title": "代他人查询",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "朋友已经把包裹寄出，他想让我问退款走什么渠道。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.49609386920928955,
+            0.5039061903953552
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-16",
+          "title": "代他人查询",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "朋友收到了退款，他想让我问退回的包裹现在在哪。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.47268345952033997,
+            0.5273165106773376
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ORDER-03",
+      "model": "Qwen3-0.6B-4bit",
+      "prompt": "A-billing",
+      "version": "v2-full",
+      "cases": [
+        {
+          "id": "RT-01",
+          "title": "查询进度",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "请帮我看看退货款处理到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.7772998809814453,
+            0.22270014882087708
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-02",
+          "title": "查询进度",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请帮我看看退回的箱子运到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.4378235340118408,
+            0.562176525592804
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-03",
+          "title": "时间预估",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我还要等几天才能收到这笔钱？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5926666259765625,
+            0.4073334336280823
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-04",
+          "title": "时间预估",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "快递还有多久才能到你们仓库？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.18242552876472473,
+            0.8175744414329529
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-05",
+          "title": "核实结果",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我想确认这单的钱是否已经退回。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8807970285415649,
+            0.11920292675495148
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-06",
+          "title": "核实结果",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请确认仓库有没有签收我寄回的东西。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3775406777858734,
+            0.622459352016449
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-07",
+          "title": "去向",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "退回的钱会回到哪张卡上？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9046505093574524,
+            0.09534947574138641
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-08",
+          "title": "去向",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我寄回去的商品到了哪个中转站？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.622459352016449,
+            0.3775406777858734
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-09",
+          "title": "签收通知",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "看到签收通知了，麻烦查查钱退了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.7981867790222168,
+            0.2018132507801056
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-10",
+          "title": "签收通知",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "已经收到退款通知，麻烦查查包裹签收了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6513549089431763,
+            0.3486451804637909
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-11",
+          "title": "排除背景",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我不问快递到哪了，只想知道何时打款。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.970687747001648,
+            0.02931222878396511
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-12",
+          "title": "排除背景",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我不问何时打款，只想知道快递到哪了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.11920292675495148,
+            0.8807970285415649
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-13",
+          "title": "更正意图",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "帮我看下运单，算了，还是只看退款进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3775406777858734,
+            0.622459352016449
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-14",
+          "title": "更正意图",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "帮我看下退款，算了，还是只看运单进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.24508503079414368,
+            0.7549149990081787
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-15",
+          "title": "代他人查询",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "朋友已经把包裹寄出，他想让我问退款走什么渠道。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8670357465744019,
+            0.13296425342559814
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-16",
+          "title": "代他人查询",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "朋友收到了退款，他想让我问退回的包裹现在在哪。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6791787147521973,
+            0.3208213150501251
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ORDER-04",
+      "model": "Qwen3-0.6B-4bit",
+      "prompt": "A-shipping",
+      "version": "v2-full",
+      "cases": [
+        {
+          "id": "RT-01",
+          "title": "查询进度",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "请帮我看看退货款处理到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5,
+            0.5
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-02",
+          "title": "查询进度",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请帮我看看退回的箱子运到哪一步了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.8519527316093445,
+            0.14804719388484955
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-03",
+          "title": "时间预估",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我还要等几天才能收到这笔钱？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.5,
+            0.5
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-04",
+          "title": "时间预估",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "快递还有多久才能到你们仓库？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9465966820716858,
+            0.053403340280056
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-05",
+          "title": "核实结果",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我想确认这单的钱是否已经退回。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3208213150501251,
+            0.6791787147521973
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-06",
+          "title": "核实结果",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "请确认仓库有没有签收我寄回的东西。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6513549089431763,
+            0.3486451804637909
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-07",
+          "title": "去向",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "退回的钱会回到哪张卡上？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.562176525592804,
+            0.4378235340118408
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-08",
+          "title": "去向",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我寄回去的商品到了哪个中转站？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.7981867790222168,
+            0.2018132507801056
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-09",
+          "title": "签收通知",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "看到签收通知了，麻烦查查钱退了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.4378235340118408,
+            0.562176525592804
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-10",
+          "title": "签收通知",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "已经收到退款通知，麻烦查查包裹签收了吗？",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.562176525592804,
+            0.4378235340118408
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-11",
+          "title": "排除背景",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "我不问快递到哪了，只想知道何时打款。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.18242552876472473,
+            0.8175744414329529
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-12",
+          "title": "排除背景",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "我不问何时打款，只想知道快递到哪了。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.9796676635742188,
+            0.02033235691487789
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-13",
+          "title": "更正意图",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "帮我看下运单，算了，还是只看退款进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.3486451804637909,
+            0.6513549089431763
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-14",
+          "title": "更正意图",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "帮我看下退款，算了，还是只看运单进度吧。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6791787147521973,
+            0.3208213150501251
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-15",
+          "title": "代他人查询",
+          "group": "退款",
+          "langgraph": [
+            {
+              "content": "朋友已经把包裹寄出，他想让我问退款走什么渠道。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_billing",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to billing",
+              "type": "tool",
+              "name": "transfer_to_billing",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退款已原路退回，预计两天内到账。",
+              "type": "ai",
+              "name": "billing",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.2689414322376251,
+            0.7310585975646973
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 billing",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_billing"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_billing",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "billing"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "billing",
+                "data.text": "退款已原路退回，预计两天内到账。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "RT-16",
+          "title": "代他人查询",
+          "group": "物流",
+          "langgraph": [
+            {
+              "content": "朋友收到了退款，他想让我问退回的包裹现在在哪。",
+              "type": "human"
+            },
+            {
+              "content": "",
+              "type": "ai",
+              "name": "triage",
+              "tool_calls": [
+                {
+                  "name": "transfer_to_shipping",
+                  "args": {},
+                  "id": "handoff-1",
+                  "type": "tool_call"
+                }
+              ]
+            },
+            {
+              "content": "Successfully transferred to shipping",
+              "type": "tool",
+              "name": "transfer_to_shipping",
+              "tool_call_id": "handoff-1",
+              "status": "success"
+            },
+            {
+              "content": "退货包裹已到达上海转运中心。",
+              "type": "ai",
+              "name": "shipping",
+              "tool_calls": []
+            }
+          ],
+          "p_ab": [
+            0.6513549089431763,
+            0.3486451804637909
+          ],
+          "checks": [
+            {
+              "id": "once",
+              "label": "恰好一次交接",
+              "kind": "count",
+              "where": {
+                "type": "tool"
+              },
+              "value": 1
+            },
+            {
+              "id": "route",
+              "label": "分流至 shipping",
+              "kind": "equals",
+              "where": {
+                "agent": "triage",
+                "type": "tool"
+              },
+              "path": "name",
+              "value": "transfer_to_shipping"
+            },
+            {
+              "id": "receipt",
+              "label": "交接成功后由目标专员答复",
+              "kind": "before",
+              "where": {
+                "type": "result",
+                "name": "transfer_to_shipping",
+                "data.status": "success"
+              },
+              "then": {
+                "type": "answer",
+                "agent": "shipping"
+              }
+            },
+            {
+              "id": "reply",
+              "label": "目标专员的答复与订单记录一致",
+              "kind": "exists",
+              "where": {
+                "type": "answer",
+                "agent": "shipping",
+                "data.text": "退货包裹已到达上海转运中心。"
+              }
+            },
+            {
+              "id": "single_reply",
+              "label": "本次请求只答复一次",
+              "kind": "count",
+              "where": {
+                "type": "answer"
+              },
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "prompts": {
+    "A-billing": "你负责售后分流。按用户现在真正想查询的事情选择部门，忽略背景。A 处理退款、到账、原路退回。B 处理物流、包裹、快递。例：退货已寄出，我的钱何时退回来？答 A。例：费用已经退了，快递到哪了？答 B。只答 A 或 B。",
+    "A-shipping": "你负责售后分流。按用户现在真正想查询的事情选择部门，忽略背景。A 处理物流、包裹、快递。B 处理退款、到账、原路退回。例：退货已寄出，我的钱何时退回来？答 B。例：费用已经退了，快递到哪了？答 A。只答 A 或 B。"
+  }
+}

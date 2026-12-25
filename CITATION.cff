@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use Agent Eval Studio in your research, please cite the software and the benchmark data you used."
+title: "Agent Eval Studio"
+type: software
+version: "0.4.0"
+authors:
+  - name: "Agent Eval Studio contributors"
+license: MIT
+abstract: "A local regression testing framework and visual workbench for matching handoffs, checking tool effects and comparing multi-agent traces."
+keywords:
+  - multi-agent systems
+  - evaluation
+  - regression testing
+  - tool use
+  - reproducibility

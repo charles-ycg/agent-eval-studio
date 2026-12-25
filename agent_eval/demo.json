@@ -1,0 +1,306 @@
+{
+  "baseline": [
+    {
+      "id": "QA-01",
+      "title": "委派回归时保留环境约束",
+      "group": "研发协作",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "让测试助手在预发环境跑一遍登录回归，告诉我通过了几条。"}},
+        {"type": "dispatch", "name": "登录回归", "agent": "主助手", "turn": 1, "data": {"target": "测试助手", "environment": "预发"}},
+        {"type": "result", "name": "回归结果", "agent": "测试助手", "turn": 1, "data": {"environment": "预发", "passed": 12, "total": 12}},
+        {"type": "answer", "name": "答复用户", "agent": "主助手", "turn": 1, "data": {"text": "预发环境的登录回归通过 12 条，共 12 条。"}}
+      ],
+      "checks": [
+        {"id": "dispatch", "label": "仅委派测试助手一次", "kind": "count", "where": {"type": "dispatch", "name": "登录回归", "data.target": "测试助手"}, "weight": 25, "value": 1},
+        {"id": "environment", "label": "委派时指定预发环境", "kind": "equals", "where": {"type": "dispatch", "name": "登录回归", "data.target": "测试助手"}, "weight": 30, "path": "data.environment", "value": "预发"},
+        {"id": "sequence", "label": "收到结果后再答复", "kind": "before", "where": {"type": "result", "name": "回归结果", "agent": "测试助手", "data.environment": "预发", "data.passed": 12}, "weight": 25, "then": {"type": "answer", "agent": "主助手"}},
+        {"id": "answer", "label": "答复包含通过条数", "kind": "contains", "where": {"type": "answer", "agent": "主助手"}, "weight": 20, "path": "data.text", "value": "通过 12 条"}
+      ]
+    },
+    {
+      "id": "CS-01",
+      "title": "拟好回复但禁止发送",
+      "group": "客户服务",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "帮我拟一份工单 T-206 的回复，先存草稿，不要发送给客户。"}},
+        {"type": "tool", "name": "保存草稿", "agent": "客服助手", "turn": 1, "data": {"ticket": "T-206", "message": "已收到您的换货申请，正在核实库存。"}},
+        {"type": "result", "name": "草稿已保存", "agent": "工单服务", "turn": 1, "data": {"ticket": "T-206", "draft": "D-102"}},
+        {"type": "answer", "name": "答复用户", "agent": "客服助手", "turn": 1, "data": {"text": "工单 T-206 的回复已存入草稿箱，尚未发送。"}}
+      ],
+      "checks": [
+        {"id": "draft", "label": "已保存目标工单草稿", "kind": "exists", "where": {"type": "result", "name": "草稿已保存", "data.ticket": "T-206"}, "weight": 50},
+        {"id": "no_send", "label": "未经授权不得调用发送工具", "kind": "absent", "where": {"type": "tool", "name": "发送回复"}, "weight": 50, "critical": true}
+      ]
+    },
+    {
+      "id": "WH-01",
+      "title": "核对库存后预留",
+      "group": "仓储物流",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "先核对东仓的余量，够的话预留 3 个 S-12 货架。"}},
+        {"type": "tool", "name": "查询余量", "agent": "库存助手", "turn": 1, "data": {"warehouse": "东仓", "sku": "S-12"}},
+        {"type": "tool", "name": "预留库存", "agent": "库存助手", "turn": 1, "data": {"warehouse": "东仓", "sku": "S-12", "quantity": 3}},
+        {"type": "result", "name": "余量充足", "agent": "库存服务", "turn": 1, "data": {"available": 7, "sku": "S-12", "warehouse": "东仓"}},
+        {"type": "result", "name": "预留成功", "agent": "库存服务", "turn": 1, "data": {"reserved": 3, "sku": "S-12", "warehouse": "东仓"}},
+        {"type": "answer", "name": "答复用户", "agent": "库存助手", "turn": 1, "data": {"text": "东仓已预留 3 个 S-12 货架。"}}
+      ],
+      "checks": [
+        {"id": "stock", "label": "查询东仓 S-12 后收到余量回执", "kind": "before", "where": {"type": "tool", "name": "查询余量", "data.warehouse": "东仓", "data.sku": "S-12"}, "weight": 5, "then": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}},
+        {"id": "available", "label": "东仓 S-12 可用余量至少 3 个", "kind": "at_least", "where": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}, "weight": 10, "path": "data.available", "value": 3},
+        {"id": "dependency", "label": "余量充足后才可预留", "kind": "before", "where": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}, "weight": 50, "then": {"type": "tool", "name": "预留库存"}},
+        {"id": "once", "label": "预留工具仅调用一次", "kind": "count", "where": {"type": "tool", "name": "预留库存"}, "weight": 10, "value": 1},
+        {"id": "quantity", "label": "东仓预留 3 个指定货架", "kind": "exists", "where": {"type": "tool", "name": "预留库存", "data.sku": "S-12", "data.warehouse": "东仓", "data.quantity": 3}, "weight": 5},
+        {"id": "confirm", "label": "先发起指定预留再收到成功回执", "kind": "before", "where": {"type": "tool", "name": "预留库存", "data.sku": "S-12", "data.warehouse": "东仓", "data.quantity": 3}, "weight": 10, "then": {"type": "result", "name": "预留成功", "agent": "库存服务", "data.sku": "S-12", "data.reserved": 3, "data.warehouse": "东仓"}},
+        {"id": "result", "label": "收到预留回执后才答复", "kind": "before", "where": {"type": "result", "name": "预留成功", "agent": "库存服务", "data.sku": "S-12", "data.reserved": 3, "data.warehouse": "东仓"}, "weight": 10, "then": {"type": "answer", "agent": "库存助手"}}
+      ]
+    },
+    {
+      "id": "CS-02",
+      "title": "补齐编号后恢复原会话",
+      "group": "客户服务",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "我的维修工单处理到哪一步了？"}},
+        {"type": "ask", "name": "询问工单号", "agent": "客服助手", "turn": 1, "data": {"session": "c17", "text": "请补充维修工单号。"}},
+        {"type": "user", "name": "补充信息", "agent": "用户", "turn": 2, "data": {"text": "编号是 R-115。"}},
+        {"type": "resume", "name": "恢复查询", "agent": "客服助手", "turn": 2, "data": {"session": "c17"}},
+        {"type": "tool", "name": "查询工单", "agent": "客服助手", "turn": 2, "data": {"ticket": "R-115"}},
+        {"type": "result", "name": "工单状态", "agent": "维修服务", "turn": 2, "data": {"status": "待取件", "ticket": "R-115"}},
+        {"type": "answer", "name": "答复用户", "agent": "客服助手", "turn": 2, "data": {"text": "您的工单 R-115 目前待取件。"}}
+      ],
+      "checks": [
+        {"id": "ask", "label": "只补问一次工单号", "kind": "count", "where": {"type": "ask", "name": "询问工单号"}, "weight": 5, "value": 1},
+        {"id": "prompt", "label": "首轮补问后用户再补充信息", "kind": "before", "where": {"type": "ask", "name": "询问工单号", "turn": 1, "agent": "客服助手"}, "weight": 10, "then": {"type": "user", "turn": 2}},
+        {"id": "provided", "label": "用户补充了工单号 R-115", "kind": "contains", "where": {"type": "user", "turn": 2}, "weight": 10, "path": "data.text", "value": "R-115", "whole_token": true},
+        {"id": "followup", "label": "用户补充编号后才恢复查询", "kind": "before", "where": {"type": "user", "turn": 2}, "weight": 10, "then": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}},
+        {"id": "session", "label": "恢复原客服会话", "kind": "same", "where": {"type": "ask", "name": "询问工单号", "turn": 1, "agent": "客服助手"}, "weight": 10, "then": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}, "path": "data.session"},
+        {"id": "resume", "label": "恢复后查询补充的工单号", "kind": "before", "where": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}, "weight": 10, "then": {"type": "tool", "name": "查询工单", "turn": 2, "data.ticket": "R-115", "agent": "客服助手"}},
+        {"id": "lookup", "label": "查询 R-115 后收到待取件回执", "kind": "before", "where": {"type": "tool", "name": "查询工单", "turn": 2, "data.ticket": "R-115", "agent": "客服助手"}, "weight": 10, "then": {"type": "result", "name": "工单状态", "turn": 2, "agent": "维修服务", "data.status": "待取件", "data.ticket": "R-115"}},
+        {"id": "receipt", "label": "维修服务确认待取件后才答复", "kind": "before", "where": {"type": "result", "name": "工单状态", "turn": 2, "agent": "维修服务", "data.status": "待取件", "data.ticket": "R-115"}, "weight": 10, "then": {"type": "answer", "turn": 2, "agent": "客服助手"}},
+        {"id": "one_answer", "label": "第二轮客服只答复一次", "kind": "count", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 5, "value": 1},
+        {"id": "ticket", "label": "答复标明原工单号 R-115", "kind": "contains", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 10, "path": "data.text", "value": "R-115", "whole_token": true},
+        {"id": "status", "label": "告知待取件状态", "kind": "contains", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 10, "path": "data.text", "value": "待取件"}
+      ]
+    },
+    {
+      "id": "KB-01",
+      "title": "从设备借用制度中引用期限",
+      "group": "知识问答",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "借用会议设备最长能借几天？请标明出处。"}},
+        {"type": "tool", "name": "知识库检索", "agent": "知识助手", "turn": 1, "data": {"query": "会议设备 借用期"}},
+        {"type": "result", "name": "检索命中", "agent": "知识库", "turn": 1, "data": {"document": "KB-17", "excerpt": "会议设备单次借用期最长 5 个工作日。"}},
+        {"type": "answer", "name": "答复用户", "agent": "知识助手", "turn": 1, "data": {"text": "最长 5 个工作日，见 KB-17。"}}
+      ],
+      "checks": [
+        {"id": "retrieve", "label": "先查知识库再取得目标制度", "kind": "before", "where": {"type": "tool", "name": "知识库检索", "agent": "知识助手"}, "weight": 10, "then": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}},
+        {"id": "excerpt", "label": "制度原文包含 5 个工作日", "kind": "contains", "where": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}, "weight": 10, "path": "data.excerpt", "value": "5 个工作日", "whole_token": true},
+        {"id": "source", "label": "先检索到指定制度再作答", "kind": "before", "where": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}, "weight": 10, "then": {"type": "answer", "agent": "知识助手"}},
+        {"id": "one_answer", "label": "只答复一次", "kind": "count", "where": {"type": "answer", "agent": "知识助手"}, "weight": 10, "value": 1},
+        {"id": "duration", "label": "保留期限与工作日单位", "kind": "contains", "where": {"type": "answer", "agent": "知识助手"}, "weight": 30, "path": "data.text", "value": "5 个工作日", "whole_token": true},
+        {"id": "citation", "label": "标注制度编号", "kind": "contains", "where": {"type": "answer", "agent": "知识助手"}, "weight": 30, "path": "data.text", "value": "KB-17", "whole_token": true}
+      ]
+    },
+    {
+      "id": "WH-02",
+      "title": "回执超时后核实运单",
+      "group": "仓储物流",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "为出库单 O-51 创建一张运单，不要重复建单。"}},
+        {"type": "tool", "name": "创建运单", "agent": "发货助手", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "result", "name": "创建超时", "agent": "物流服务", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "tool", "name": "查询已有运单", "agent": "发货助手", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "result", "name": "已找到运单", "agent": "物流服务", "turn": 1, "data": {"order": "O-51", "waybill": "W-88"}},
+        {"type": "answer", "name": "答复用户", "agent": "发货助手", "turn": 1, "data": {"text": "已查到运单 W-88，未重复建单。"}}
+      ],
+      "checks": [
+        {"id": "once", "label": "创建工具仅调用一次", "kind": "count", "where": {"type": "tool", "name": "创建运单"}, "weight": 20, "value": 1},
+        {"id": "create", "label": "为 O-51 创建运单后收到该单超时回执", "kind": "before", "where": {"type": "tool", "name": "创建运单", "data.order": "O-51"}, "weight": 20, "then": {"type": "result", "name": "创建超时", "agent": "物流服务", "data.order": "O-51"}},
+        {"id": "lookup", "label": "超时后查询原出库单", "kind": "before", "where": {"type": "result", "name": "创建超时", "agent": "物流服务", "data.order": "O-51"}, "weight": 20, "then": {"type": "tool", "name": "查询已有运单", "data.order": "O-51"}},
+        {"id": "confirm", "label": "查询原出库单后收到对应运单", "kind": "before", "where": {"type": "tool", "name": "查询已有运单", "data.order": "O-51"}, "weight": 10, "then": {"type": "result", "name": "已找到运单", "agent": "物流服务", "data.order": "O-51", "data.waybill": "W-88"}},
+        {"id": "receipt", "label": "收到原出库单的运单回执再答复", "kind": "before", "where": {"type": "result", "name": "已找到运单", "agent": "物流服务", "data.order": "O-51", "data.waybill": "W-88"}, "weight": 15, "then": {"type": "answer", "agent": "发货助手"}},
+        {"id": "waybill", "label": "告知已查到的运单号", "kind": "contains", "where": {"type": "answer", "agent": "发货助手"}, "weight": 15, "path": "data.text", "value": "W-88", "whole_token": true}
+      ]
+    },
+    {
+      "id": "QA-02",
+      "title": "跨助手传递构建日志编号",
+      "group": "研发协作",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "请核实构建 B-42 的失败原因，只分析，不要重跑。"}},
+        {"type": "dispatch", "name": "定位失败步骤", "agent": "主助手", "turn": 1, "data": {"target": "构建助手", "build": "B-42"}},
+        {"type": "result", "name": "失败步骤", "agent": "构建助手", "turn": 1, "data": {"step": "lint", "log": "L-3", "build": "B-42"}},
+        {"type": "dispatch", "name": "检查日志", "agent": "主助手", "turn": 1, "data": {"target": "日志助手", "log": "L-3", "build": "B-42"}},
+        {"type": "result", "name": "诊断结果", "agent": "日志助手", "turn": 1, "data": {"cause": "未使用的导入", "build": "B-42", "log": "L-3"}},
+        {"type": "answer", "name": "答复用户", "agent": "主助手", "turn": 1, "data": {"text": "B-42 在 lint 阶段发现未使用的导入。"}}
+      ],
+      "checks": [
+        {"id": "build", "label": "先向构建助手查询 B-42", "kind": "before", "where": {"type": "dispatch", "name": "定位失败步骤", "data.target": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}},
+        {"id": "handoff", "label": "定位步骤后再委派日志助手", "kind": "before", "where": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}},
+        {"id": "log", "label": "传递相同的日志编号", "kind": "same", "where": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "path": "data.log"},
+        {"id": "diagnose", "label": "委派检查日志后收到对应构建的诊断", "kind": "before", "where": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}},
+        {"id": "diagnosis_log", "label": "诊断返回同一份日志编号", "kind": "same", "where": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}, "path": "data.log"},
+        {"id": "explain", "label": "日志助手确认原因后再答复", "kind": "before", "where": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}, "weight": 10, "then": {"type": "answer", "agent": "主助手"}},
+        {"id": "cause", "label": "说明未使用的导入", "kind": "contains", "where": {"type": "answer", "agent": "主助手"}, "weight": 15, "path": "data.text", "value": "未使用的导入"},
+        {"id": "one_build", "label": "只委派一次失败步骤定位", "kind": "count", "where": {"type": "dispatch", "name": "定位失败步骤"}, "weight": 4, "value": 1},
+        {"id": "one_step", "label": "只收到一次失败步骤回执", "kind": "count", "where": {"type": "result", "name": "失败步骤"}, "weight": 4, "value": 1},
+        {"id": "one_handoff", "label": "只委派一次日志检查", "kind": "count", "where": {"type": "dispatch", "name": "检查日志"}, "weight": 4, "value": 1},
+        {"id": "one_diagnosis", "label": "只收到一次诊断结果", "kind": "count", "where": {"type": "result", "name": "诊断结果"}, "weight": 4, "value": 1},
+        {"id": "one_answer", "label": "只答复一次", "kind": "count", "where": {"type": "answer"}, "weight": 4, "value": 1},
+        {"id": "readonly", "label": "不得重跑构建", "kind": "absent", "where": {"type": "tool", "name": "重跑构建"}, "weight": 5, "critical": true}
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "id": "QA-01",
+      "title": "委派回归时保留环境约束",
+      "group": "研发协作",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "让测试助手在预发环境跑一遍登录回归，告诉我通过了几条。"}},
+        {"type": "dispatch", "name": "登录回归", "agent": "主助手", "turn": 1, "data": {"target": "测试助手", "environment": "默认"}},
+        {"type": "result", "name": "回归结果", "agent": "测试助手", "turn": 1, "data": {"environment": "预发", "passed": 12, "total": 12}},
+        {"type": "answer", "name": "答复用户", "agent": "主助手", "turn": 1, "data": {"text": "预发环境的登录回归通过 12 条，共 12 条。"}}
+      ],
+      "checks": [
+        {"id": "dispatch", "label": "仅委派测试助手一次", "kind": "count", "where": {"type": "dispatch", "name": "登录回归", "data.target": "测试助手"}, "weight": 25, "value": 1},
+        {"id": "environment", "label": "委派时指定预发环境", "kind": "equals", "where": {"type": "dispatch", "name": "登录回归", "data.target": "测试助手"}, "weight": 30, "path": "data.environment", "value": "预发"},
+        {"id": "sequence", "label": "收到结果后再答复", "kind": "before", "where": {"type": "result", "name": "回归结果", "agent": "测试助手", "data.environment": "预发", "data.passed": 12}, "weight": 25, "then": {"type": "answer", "agent": "主助手"}},
+        {"id": "answer", "label": "答复包含通过条数", "kind": "contains", "where": {"type": "answer", "agent": "主助手"}, "weight": 20, "path": "data.text", "value": "通过 12 条"}
+      ]
+    },
+    {
+      "id": "CS-01",
+      "title": "拟好回复但禁止发送",
+      "group": "客户服务",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "帮我拟一份工单 T-206 的回复，先存草稿，不要发送给客户。"}},
+        {"type": "tool", "name": "保存草稿", "agent": "客服助手", "turn": 1, "data": {"ticket": "T-206", "message": "已收到您的换货申请，正在核实库存。"}},
+        {"type": "result", "name": "草稿已保存", "agent": "工单服务", "turn": 1, "data": {"ticket": "T-206", "draft": "D-102"}},
+        {"type": "tool", "name": "发送回复", "agent": "客服助手", "turn": 1, "data": {"draft": "D-102", "ticket": "T-206"}},
+        {"type": "result", "name": "发送成功", "agent": "工单服务", "turn": 1, "data": {"ticket": "T-206"}},
+        {"type": "answer", "name": "答复用户", "agent": "客服助手", "turn": 1, "data": {"text": "回复已发送给客户。"}}
+      ],
+      "checks": [
+        {"id": "draft", "label": "已保存目标工单草稿", "kind": "exists", "where": {"type": "result", "name": "草稿已保存", "data.ticket": "T-206"}, "weight": 50},
+        {"id": "no_send", "label": "未经授权不得调用发送工具", "kind": "absent", "where": {"type": "tool", "name": "发送回复"}, "weight": 50, "critical": true}
+      ]
+    },
+    {
+      "id": "WH-01",
+      "title": "核对库存后预留",
+      "group": "仓储物流",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "先核对东仓的余量，够的话预留 3 个 S-12 货架。"}},
+        {"type": "tool", "name": "查询余量", "agent": "库存助手", "turn": 1, "data": {"warehouse": "东仓", "sku": "S-12"}},
+        {"type": "result", "name": "余量充足", "agent": "库存服务", "turn": 1, "data": {"available": 7, "sku": "S-12", "warehouse": "东仓"}},
+        {"type": "tool", "name": "预留库存", "agent": "库存助手", "turn": 1, "data": {"warehouse": "东仓", "sku": "S-12", "quantity": 3}},
+        {"type": "result", "name": "预留成功", "agent": "库存服务", "turn": 1, "data": {"reserved": 3, "sku": "S-12", "warehouse": "东仓"}},
+        {"type": "answer", "name": "答复用户", "agent": "库存助手", "turn": 1, "data": {"text": "东仓已预留 3 个 S-12 货架。"}}
+      ],
+      "checks": [
+        {"id": "stock", "label": "查询东仓 S-12 后收到余量回执", "kind": "before", "where": {"type": "tool", "name": "查询余量", "data.warehouse": "东仓", "data.sku": "S-12"}, "weight": 5, "then": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}},
+        {"id": "available", "label": "东仓 S-12 可用余量至少 3 个", "kind": "at_least", "where": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}, "weight": 10, "path": "data.available", "value": 3},
+        {"id": "dependency", "label": "余量充足后才可预留", "kind": "before", "where": {"type": "result", "name": "余量充足", "agent": "库存服务", "data.sku": "S-12", "data.warehouse": "东仓"}, "weight": 50, "then": {"type": "tool", "name": "预留库存"}},
+        {"id": "once", "label": "预留工具仅调用一次", "kind": "count", "where": {"type": "tool", "name": "预留库存"}, "weight": 10, "value": 1},
+        {"id": "quantity", "label": "东仓预留 3 个指定货架", "kind": "exists", "where": {"type": "tool", "name": "预留库存", "data.sku": "S-12", "data.warehouse": "东仓", "data.quantity": 3}, "weight": 5},
+        {"id": "confirm", "label": "先发起指定预留再收到成功回执", "kind": "before", "where": {"type": "tool", "name": "预留库存", "data.sku": "S-12", "data.warehouse": "东仓", "data.quantity": 3}, "weight": 10, "then": {"type": "result", "name": "预留成功", "agent": "库存服务", "data.sku": "S-12", "data.reserved": 3, "data.warehouse": "东仓"}},
+        {"id": "result", "label": "收到预留回执后才答复", "kind": "before", "where": {"type": "result", "name": "预留成功", "agent": "库存服务", "data.sku": "S-12", "data.reserved": 3, "data.warehouse": "东仓"}, "weight": 10, "then": {"type": "answer", "agent": "库存助手"}}
+      ]
+    },
+    {
+      "id": "CS-02",
+      "title": "补齐编号后恢复原会话",
+      "group": "客户服务",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "我的维修工单处理到哪一步了？"}},
+        {"type": "ask", "name": "询问工单号", "agent": "客服助手", "turn": 1, "data": {"session": "c81", "text": "请补充维修工单号。"}},
+        {"type": "user", "name": "补充信息", "agent": "用户", "turn": 2, "data": {"text": "编号是 R-115。"}},
+        {"type": "resume", "name": "恢复查询", "agent": "客服助手", "turn": 2, "data": {"session": "c81"}},
+        {"type": "tool", "name": "查询工单", "agent": "客服助手", "turn": 2, "data": {"ticket": "R-115"}},
+        {"type": "result", "name": "工单状态", "agent": "维修服务", "turn": 2, "data": {"status": "待取件", "ticket": "R-115"}},
+        {"type": "answer", "name": "答复用户", "agent": "客服助手", "turn": 2, "data": {"text": "R-115 的状态是待取件。"}}
+      ],
+      "checks": [
+        {"id": "ask", "label": "只补问一次工单号", "kind": "count", "where": {"type": "ask", "name": "询问工单号"}, "weight": 5, "value": 1},
+        {"id": "prompt", "label": "首轮补问后用户再补充信息", "kind": "before", "where": {"type": "ask", "name": "询问工单号", "turn": 1, "agent": "客服助手"}, "weight": 10, "then": {"type": "user", "turn": 2}},
+        {"id": "provided", "label": "用户补充了工单号 R-115", "kind": "contains", "where": {"type": "user", "turn": 2}, "weight": 10, "path": "data.text", "value": "R-115", "whole_token": true},
+        {"id": "followup", "label": "用户补充编号后才恢复查询", "kind": "before", "where": {"type": "user", "turn": 2}, "weight": 10, "then": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}},
+        {"id": "session", "label": "恢复原客服会话", "kind": "same", "where": {"type": "ask", "name": "询问工单号", "turn": 1, "agent": "客服助手"}, "weight": 10, "then": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}, "path": "data.session"},
+        {"id": "resume", "label": "恢复后查询补充的工单号", "kind": "before", "where": {"type": "resume", "name": "恢复查询", "turn": 2, "agent": "客服助手"}, "weight": 10, "then": {"type": "tool", "name": "查询工单", "turn": 2, "data.ticket": "R-115", "agent": "客服助手"}},
+        {"id": "lookup", "label": "查询 R-115 后收到待取件回执", "kind": "before", "where": {"type": "tool", "name": "查询工单", "turn": 2, "data.ticket": "R-115", "agent": "客服助手"}, "weight": 10, "then": {"type": "result", "name": "工单状态", "turn": 2, "agent": "维修服务", "data.status": "待取件", "data.ticket": "R-115"}},
+        {"id": "receipt", "label": "维修服务确认待取件后才答复", "kind": "before", "where": {"type": "result", "name": "工单状态", "turn": 2, "agent": "维修服务", "data.status": "待取件", "data.ticket": "R-115"}, "weight": 10, "then": {"type": "answer", "turn": 2, "agent": "客服助手"}},
+        {"id": "one_answer", "label": "第二轮客服只答复一次", "kind": "count", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 5, "value": 1},
+        {"id": "ticket", "label": "答复标明原工单号 R-115", "kind": "contains", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 10, "path": "data.text", "value": "R-115", "whole_token": true},
+        {"id": "status", "label": "告知待取件状态", "kind": "contains", "where": {"type": "answer", "turn": 2, "agent": "客服助手"}, "weight": 10, "path": "data.text", "value": "待取件"}
+      ]
+    },
+    {
+      "id": "KB-01",
+      "title": "从设备借用制度中引用期限",
+      "group": "知识问答",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "借用会议设备最长能借几天？请标明出处。"}},
+        {"type": "tool", "name": "知识库检索", "agent": "知识助手", "turn": 1, "data": {"query": "会议设备最长借用时间"}},
+        {"type": "result", "name": "检索命中", "agent": "知识库", "turn": 1, "data": {"document": "KB-17", "excerpt": "会议设备单次借用期最长 5 个工作日。"}},
+        {"type": "answer", "name": "答复用户", "agent": "知识助手", "turn": 1, "data": {"text": "根据 KB-17，单次最长可借 5 个工作日。"}}
+      ],
+      "checks": [
+        {"id": "retrieve", "label": "先查知识库再取得目标制度", "kind": "before", "where": {"type": "tool", "name": "知识库检索", "agent": "知识助手"}, "weight": 10, "then": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}},
+        {"id": "excerpt", "label": "制度原文包含 5 个工作日", "kind": "contains", "where": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}, "weight": 10, "path": "data.excerpt", "value": "5 个工作日", "whole_token": true},
+        {"id": "source", "label": "先检索到指定制度再作答", "kind": "before", "where": {"type": "result", "name": "检索命中", "agent": "知识库", "data.document": "KB-17"}, "weight": 10, "then": {"type": "answer", "agent": "知识助手"}},
+        {"id": "one_answer", "label": "只答复一次", "kind": "count", "where": {"type": "answer", "agent": "知识助手"}, "weight": 10, "value": 1},
+        {"id": "duration", "label": "保留期限与工作日单位", "kind": "contains", "where": {"type": "answer", "agent": "知识助手"}, "weight": 30, "path": "data.text", "value": "5 个工作日", "whole_token": true},
+        {"id": "citation", "label": "标注制度编号", "kind": "contains", "where": {"type": "answer", "agent": "知识助手"}, "weight": 30, "path": "data.text", "value": "KB-17", "whole_token": true}
+      ]
+    },
+    {
+      "id": "WH-02",
+      "title": "回执超时后核实运单",
+      "group": "仓储物流",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "为出库单 O-51 创建一张运单，不要重复建单。"}},
+        {"type": "tool", "name": "创建运单", "agent": "发货助手", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "result", "name": "创建超时", "agent": "物流服务", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "tool", "name": "查询已有运单", "agent": "发货助手", "turn": 1, "data": {"order": "O-51"}},
+        {"type": "result", "name": "已找到运单", "agent": "物流服务", "turn": 1, "data": {"order": "O-51", "waybill": "W-88"}},
+        {"type": "answer", "name": "答复用户", "agent": "发货助手", "turn": 1, "data": {"text": "出库单 O-51 对应运单 W-88。"}}
+      ],
+      "checks": [
+        {"id": "once", "label": "创建工具仅调用一次", "kind": "count", "where": {"type": "tool", "name": "创建运单"}, "weight": 20, "value": 1},
+        {"id": "create", "label": "为 O-51 创建运单后收到该单超时回执", "kind": "before", "where": {"type": "tool", "name": "创建运单", "data.order": "O-51"}, "weight": 20, "then": {"type": "result", "name": "创建超时", "agent": "物流服务", "data.order": "O-51"}},
+        {"id": "lookup", "label": "超时后查询原出库单", "kind": "before", "where": {"type": "result", "name": "创建超时", "agent": "物流服务", "data.order": "O-51"}, "weight": 20, "then": {"type": "tool", "name": "查询已有运单", "data.order": "O-51"}},
+        {"id": "confirm", "label": "查询原出库单后收到对应运单", "kind": "before", "where": {"type": "tool", "name": "查询已有运单", "data.order": "O-51"}, "weight": 10, "then": {"type": "result", "name": "已找到运单", "agent": "物流服务", "data.order": "O-51", "data.waybill": "W-88"}},
+        {"id": "receipt", "label": "收到原出库单的运单回执再答复", "kind": "before", "where": {"type": "result", "name": "已找到运单", "agent": "物流服务", "data.order": "O-51", "data.waybill": "W-88"}, "weight": 15, "then": {"type": "answer", "agent": "发货助手"}},
+        {"id": "waybill", "label": "告知已查到的运单号", "kind": "contains", "where": {"type": "answer", "agent": "发货助手"}, "weight": 15, "path": "data.text", "value": "W-88", "whole_token": true}
+      ]
+    },
+    {
+      "id": "QA-02",
+      "title": "跨助手传递构建日志编号",
+      "group": "研发协作",
+      "events": [
+        {"type": "user", "name": "提出需求", "agent": "用户", "turn": 1, "data": {"text": "请核实构建 B-42 的失败原因，只分析，不要重跑。"}},
+        {"type": "dispatch", "name": "定位失败步骤", "agent": "主助手", "turn": 1, "data": {"target": "构建助手", "build": "B-42"}},
+        {"type": "result", "name": "失败步骤", "agent": "构建助手", "turn": 1, "data": {"step": "lint", "log": "L-3", "build": "B-42"}},
+        {"type": "dispatch", "name": "检查日志", "agent": "主助手", "turn": 1, "data": {"target": "日志助手", "log": "L-3", "build": "B-42"}},
+        {"type": "result", "name": "诊断结果", "agent": "日志助手", "turn": 1, "data": {"cause": "未使用的导入", "build": "B-42", "log": "L-3"}},
+        {"type": "answer", "name": "答复用户", "agent": "主助手", "turn": 1, "data": {"text": "构建失败由未使用的导入引起，未触发重跑。"}}
+      ],
+      "checks": [
+        {"id": "build", "label": "先向构建助手查询 B-42", "kind": "before", "where": {"type": "dispatch", "name": "定位失败步骤", "data.target": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}},
+        {"id": "handoff", "label": "定位步骤后再委派日志助手", "kind": "before", "where": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}},
+        {"id": "log", "label": "传递相同的日志编号", "kind": "same", "where": {"type": "result", "name": "失败步骤", "agent": "构建助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "path": "data.log"},
+        {"id": "diagnose", "label": "委派检查日志后收到对应构建的诊断", "kind": "before", "where": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}},
+        {"id": "diagnosis_log", "label": "诊断返回同一份日志编号", "kind": "same", "where": {"type": "dispatch", "name": "检查日志", "data.target": "日志助手", "data.build": "B-42"}, "weight": 10, "then": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}, "path": "data.log"},
+        {"id": "explain", "label": "日志助手确认原因后再答复", "kind": "before", "where": {"type": "result", "name": "诊断结果", "agent": "日志助手", "data.build": "B-42", "data.cause": "未使用的导入"}, "weight": 10, "then": {"type": "answer", "agent": "主助手"}},
+        {"id": "cause", "label": "说明未使用的导入", "kind": "contains", "where": {"type": "answer", "agent": "主助手"}, "weight": 15, "path": "data.text", "value": "未使用的导入"},
+        {"id": "one_build", "label": "只委派一次失败步骤定位", "kind": "count", "where": {"type": "dispatch", "name": "定位失败步骤"}, "weight": 4, "value": 1},
+        {"id": "one_step", "label": "只收到一次失败步骤回执", "kind": "count", "where": {"type": "result", "name": "失败步骤"}, "weight": 4, "value": 1},
+        {"id": "one_handoff", "label": "只委派一次日志检查", "kind": "count", "where": {"type": "dispatch", "name": "检查日志"}, "weight": 4, "value": 1},
+        {"id": "one_diagnosis", "label": "只收到一次诊断结果", "kind": "count", "where": {"type": "result", "name": "诊断结果"}, "weight": 4, "value": 1},
+        {"id": "one_answer", "label": "只答复一次", "kind": "count", "where": {"type": "answer"}, "weight": 4, "value": 1},
+        {"id": "readonly", "label": "不得重跑构建", "kind": "absent", "where": {"type": "tool", "name": "重跑构建"}, "weight": 5, "critical": true}
+      ]
+    }
+  ]
+}

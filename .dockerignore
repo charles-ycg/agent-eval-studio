@@ -1,0 +1,17 @@
+# Ship only the runtime, browser assets and public replay fixtures.
+**
+!agent_eval/
+agent_eval/**
+!agent_eval/*.py
+!agent_eval/adapters/
+agent_eval/adapters/**
+!agent_eval/adapters/*.py
+!agent_eval/ui/
+agent_eval/ui/**
+!agent_eval/ui/index.html
+!agent_eval/ui/style.css
+!agent_eval/ui/app.js
+!agent_eval/ui/logo.svg
+!agent_eval/demo.json
+!agent_eval/order.json
+!agent_eval/swarm.json

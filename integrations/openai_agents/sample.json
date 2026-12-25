@@ -1,0 +1,201 @@
+[
+  {
+    "id": "OA-01",
+    "group": "Shipping",
+    "title": "Route and look up order S-42",
+    "events": [
+      {
+        "type": "user",
+        "name": "input",
+        "agent": "user",
+        "turn": 1,
+        "data": {
+          "text": "Where is order S-42?"
+        }
+      },
+      {
+        "type": "tool",
+        "name": "transfer_to_shipping",
+        "agent": "Triage",
+        "turn": 1,
+        "data": {
+          "call_id": "handoff-1",
+          "arguments": {}
+        }
+      },
+      {
+        "type": "dispatch",
+        "name": "transfer_to_shipping",
+        "agent": "Triage",
+        "turn": 1,
+        "data": {
+          "call_id": "handoff-1",
+          "source_agent": "Triage",
+          "target_agent": "Shipping"
+        }
+      },
+      {
+        "type": "tool",
+        "name": "lookup_order",
+        "agent": "Shipping",
+        "turn": 1,
+        "data": {
+          "call_id": "lookup-1",
+          "arguments": {
+            "order_id": "S-42"
+          }
+        }
+      },
+      {
+        "type": "result",
+        "name": "lookup_order",
+        "agent": "Shipping",
+        "turn": 1,
+        "data": {
+          "call_id": "lookup-1",
+          "text": "S-42: dispatched"
+        }
+      },
+      {
+        "type": "answer",
+        "name": "answer",
+        "agent": "Shipping",
+        "turn": 1,
+        "data": {
+          "text": "S-42: dispatched"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "id": "handoff_once",
+        "label": "Request exactly one handoff to Shipping",
+        "owner": "Triage",
+        "kind": "count",
+        "where": {
+          "type": "tool",
+          "name": "transfer_to_shipping"
+        },
+        "value": 1
+      },
+      {
+        "id": "handoff",
+        "label": "Transfer control to Shipping",
+        "owner": "Triage",
+        "kind": "chain",
+        "key": "data.call_id",
+        "steps": [
+          {
+            "where": {
+              "type": "tool",
+              "name": "transfer_to_shipping"
+            },
+            "expect": {
+              "agent": "Triage"
+            }
+          },
+          {
+            "where": {
+              "type": "dispatch"
+            },
+            "expect": {
+              "name": "transfer_to_shipping",
+              "agent": "Triage",
+              "data.source_agent": "Triage",
+              "data.target_agent": "Shipping"
+            }
+          }
+        ]
+      },
+      {
+        "id": "start",
+        "label": "Hand off before lookup",
+        "owner": "Triage",
+        "kind": "before",
+        "all": true,
+        "where": {
+          "type": "dispatch"
+        },
+        "then": {
+          "type": "tool",
+          "name": "lookup_order"
+        }
+      },
+      {
+        "id": "lookup_once",
+        "label": "Look up the order exactly once",
+        "owner": "Shipping",
+        "kind": "count",
+        "where": {
+          "type": "tool",
+          "name": "lookup_order"
+        },
+        "value": 1
+      },
+      {
+        "id": "lookup",
+        "label": "Read the requested order",
+        "owner": "Shipping",
+        "kind": "chain",
+        "key": "data.call_id",
+        "steps": [
+          {
+            "where": {
+              "type": "tool",
+              "name": "lookup_order"
+            },
+            "expect": {
+              "agent": "Shipping",
+              "data.arguments.order_id": "S-42"
+            }
+          },
+          {
+            "where": {
+              "type": "result"
+            },
+            "expect": {
+              "name": "lookup_order",
+              "agent": "Shipping",
+              "data.text": "S-42: dispatched"
+            }
+          }
+        ]
+      },
+      {
+        "id": "order",
+        "label": "Wait for the lookup result",
+        "owner": "Shipping",
+        "kind": "before",
+        "all": true,
+        "where": {
+          "type": "result"
+        },
+        "then": {
+          "type": "answer"
+        }
+      },
+      {
+        "id": "single",
+        "label": "Send only one answer",
+        "owner": "Shipping",
+        "kind": "count",
+        "where": {
+          "type": "answer"
+        },
+        "value": 1
+      },
+      {
+        "id": "answer",
+        "label": "Report the shipping status",
+        "owner": "Shipping",
+        "kind": "equals",
+        "where": {
+          "type": "answer",
+          "agent": "Shipping"
+        },
+        "path": "data.text",
+        "value": "S-42: dispatched"
+      }
+    ]
+  }
+]
