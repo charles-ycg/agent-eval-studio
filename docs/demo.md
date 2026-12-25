@@ -1,0 +1,45 @@
+# Replay an example · 回放内置示例
+
+Pick one of seven examples. The evaluator works offline with no model or API key. The demo accepts only example names. Keep custom code and private traces on your own machine.
+
+演示只接受下列七个示例名。评测过程离线运行，无需模型或密钥。自定义代码和私有轨迹请留在本机。
+
+| `example` | What to inspect | 观察重点 |
+| --- | --- | --- |
+| `team` | Single, serial and parallel Qwen3 decisions | Qwen3 单体、串行、并行协作对照 |
+| `handoff` | A receipt for the wrong return | 取件回执与退货单错配 |
+| `order` | Routing across four configurations | 四组配置的路由变化 |
+| `retry` | Duplicate bookings after a timeout | 超时重试导致重复预约 |
+| `swarm` | Eight recorded Swarm configurations | 八组 Swarm 轨迹的对照 |
+| `support` | A ticket lost across turns | 跨轮续办丢失原工单号 |
+| `demo` | Mixed collaboration tasks | 多场景协作任务 |
+
+## Follow a regression · 排查一次退化
+
+[Watch the demo](assets/walkthrough.gif) · [中文演示](assets/walkthrough-zh.gif)
+
+Open the `team` example. Both sides pass two tasks. In **Matrix**, select the red `NOTE-1` cell in `parallel`. Follow the two reader links to event #4, then open **Compare traces**. The editor selected A with both answers in its input. The [controlled replay](../benchmarks/handoff_effect/README.md) tests whether changing those answers changes the selection.
+
+打开 `team`。单体和并行组都通过了两题。在**实验矩阵**点开 `parallel` 列中失败的 `NOTE-1`，沿两个读者的连线找到事件 #4，进入**双轨对照**。编辑收到了两条回答，却选了 A。[对照实验](../benchmarks/handoff_effect/README.md)进一步检验改写读者的回答能否改变编辑的选择。
+
+## GitHub Actions
+
+Open **Actions → tests → Run workflow**, select `example`, then start the run. Manual selection becomes available once this workflow version is on the default branch. Before merge, pull requests run `handoff` automatically. Open **Summary** for the table and download **Artifacts → example-report** for `summary.md` and `report.json`.
+
+默认分支包含此版本的工作流后，进入 **Actions → tests → Run workflow**，选择 `example` 并运行。合并前，拉取请求自动运行 `handoff`。在运行页 **Summary** 查看表格，从 **Artifacts → example-report** 下载摘要和完整报告。
+
+## Local replay · 本地回放
+
+Use Python 3.10+ at the source root for the same commit. Choose a new output directory on each run. To inspect events in the local workbench, run the last command and open the printed address.
+
+在同一提交的源码根目录使用 Python 3.10+，每次指定新输出目录。最后一条命令启动临时工作台，打开终端打印的本机地址即可查看轨迹。
+
+```sh
+python scripts/demo.py handoff --output reports/demo
+cat reports/demo/summary.md
+python -m agent_eval serve --lang en --db :memory:
+```
+
+Select **Parallel pickups** and open `HO-01`. Event #2 requests `R-17`, but receipt #4 returns `R-42` under the same call ID `p1`. The candidate passes 2/5 cases. A successful demo run can show regressions or a blocked gate. For matrices, each candidate is compared with the first row. Use **Import JSON** to inspect this version’s `report.json` with its original verdicts. To score again, load the built-in example by name.
+
+选择 **Parallel pickups** 并打开 `HO-01`。第 2 个事件请求为 `R-17` 取件，第 4 个事件在同一调用编号 `p1` 下返回了 `R-42`。候选版通过 2/5 个用例。演示运行成功时，评测仍可显示回归或门禁拦截。多配置表以首行为基线。用工作台的 **导入 JSON** 只读复核本版本导出的 `report.json`。要重新评分，打开同名示例。

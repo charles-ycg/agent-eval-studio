@@ -20,6 +20,8 @@ dist/
 /stock.json
 /retry.json
 /support.json
+/experiment.json
+/team-run.json
 /report.json
 /swarm-report.json
 /results.xml

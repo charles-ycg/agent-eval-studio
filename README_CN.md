@@ -1,127 +1,136 @@
 # <img src="agent_eval/ui/logo.svg" width="36" height="36" alt="" align="absmiddle"> Agent Eval Studio
 
-**多智能体回归评测框架与本地可视化工作台。** 在相同任务上比较模型、提示词或代码版本，核对工具调用、跨角色交接和最终业务状态。点开一条退化用例，就能看到两版在哪一步出现分歧。
+[![0.5.0 · Python 3.10+ · MIT · CI 工作流](docs/assets/status.svg)](.github/workflows/test.yml)　[English](README.md)
 
-[![v0.4.0 · Python 3.10+ · MIT · CI workflow](docs/assets/status.svg)](.github/workflows/test.yml)
+**Agent Eval Studio 是一个开源的多智能体评测框架与可视化平台。**
 
-[English](README.md) · [安装与排错](docs/start.md) · [使用手册](项目总览.md) · [评测方法](docs/metrics.md) · [数据格式](docs/format.md) · [技术架构](docs/architecture.md) · [参与贡献](CONTRIBUTING.md)
+用 Python 接入自己的智能体，或导入已有的执行轨迹。在同一批任务上对比单个智能体、串行团队和并行团队，看协作如何影响任务质量、耗时和费用。
+
+[快速开始](#第一次评测) · [观看演示](docs/assets/walkthrough-zh.gif) · [接入自己的智能体](#接入自己的智能体) · [模型 API](#调用模型-api) · [使用手册](项目总览.md) · [参与贡献](CONTRIBUTING.md)
+
+[![从智能体或已有轨迹，到用例对齐、评分取证和报告复核](docs/assets/architecture-zh.svg)](docs/architecture.md)
+
+- **核对任务结果**　检查最终回复和实际状态，确认工具操作是否成功、是否作用于正确的对象。
+- **定位交接错误**　在协作图上回放任务，沿着消息和工具调用查看每个智能体收到了什么、做了什么。
+- **验证版本改动**　逐项对比修复与退化，统计多次运行的稳定性和 Token 用量，把关键检查接入 CI。
 
 ## 第一次评测
 
-在源码根目录用 **Python 3.10+** 运行。核心只用标准库，示例在本地执行，无需 API 密钥。也可用 [Docker Compose](docs/container.md) 启动。
+用 Python 3.10 及以上版本回放已采集的实验。只用标准库，无需下载模型或配置密钥。
 
 ```sh
-python3 -m agent_eval score --example handoff --summary
-python3 -m agent_eval serve
+git clone https://github.com/charles-ycg/agent-eval-studio.git
+cd agent-eval-studio
+python3 -m agent_eval compare --example team --summary
+python3 -m agent_eval serve --db :memory:
 ```
 
-打开[取件实验](http://127.0.0.1:8765/?example=handoff)，看第一条 `HO-01`。两张退货单都预约成功，两个版本的答复和台账也完全相同。**候选版仍然失败**，命令行给出 `binding (fail) #2 #4`。
+[打开工作台](http://127.0.0.1:8765/?example=team)。示例中包含失败任务，门禁会显示拦截。按 Ctrl+C 停止服务。去掉 `--db :memory:` 可保留已保存的数据集和任务。
 
-![同一个调用 p1 在请求中对应 R-17，在候选版回执中却对应 R-42](docs/assets/workbench.jpg)
+[安装命令行](docs/start.md) · [Docker Compose](docs/container.md) · [七个离线示例](docs/demo.md)
 
-第 2 步派出 `p1` 取件，退货单是 `R-17`。第 4 步返回的 `p1` 回执却写着 `R-42`。点右侧 `#4` 查看[双轨对照](docs/assets/traces.jpg)。再看 `HO-02`，两次回执也以相反顺序到达，但各自关联正确，验收通过。
+## 看懂差异
 
-[交接规则](agent_eval/handoff.py)按调用编号分别检查每笔业务，允许不同任务交错。漏采编号时保留“证据不足”，重复写入则由独立台账触发严重违规。想在真实编排中复现串单，可运行 [LangGraph 双分支实验](integrations/langgraph/parallel/README.md)。
+[![工作台展示版本对比、用例筛选、判分证据和多智能体协作回放](docs/assets/workbench.jpg)](docs/assets/walkthrough-zh.gif)
 
-## 换了版本，哪些任务变差了？
+从[实验矩阵](docs/assets/matrix-zh.jpg)找到发生变化的任务。点击单元格查看相关事件，进入[双轨对照](docs/assets/traces-zh.jpg)核对两个版本在同一检查项上的表现。通过[任务历史](docs/start.md#compare-two-saved-runs--跨任务对比)复用原始判定，无需重新调用裁判。
 
-[LangGraph Swarm 实验](integrations/swarm/README.md)用两个本地 Qwen 模型决定转给哪个专员。Swarm 执行交接，专员按固定订单记录答复。两次实验共保存 128 条轨迹，随包提供，回放无需加载模型。
+| 评测对象 | 评测方法 |
+| --- | --- |
+| 团队表现 | [按任务配对](docs/value.md)，分别统计修复、退化和证据不足的用例，对照资源消耗。 |
+| 协作过程 | 沿[事件关联](docs/lineage.md)查看任务分派、并行处理与重试。通过[改变交接内容](benchmarks/handoff_effect/README.md)检验它对结果的影响。 |
+| 工具与状态 | [按调用编号配对请求和回执](docs/review.md)，再独立核对最终状态。 |
+| 发布质量 | 指定关键检查项，在 CI 里用 `compare --gate` 或 [pytest](examples/pytest_gate.py) 拦截不合格的版本。 |
 
-```sh
-python3 -m agent_eval analyze --example order --baseline ORDER-03 --candidate ORDER-04
-```
+[13 个评测维度](docs/metrics.md) · [可运行的指标与反例](benchmarks/dimensions/README.md) · [导入已有轨迹](docs/format.md#轨迹转换)
 
-调换部门标签和示例答案后，Qwen3 的通过数从 12/16 升到 13/16。逐题比较有 **4 条修复、3 条退化**，退化的全是退款请求。在[路由实验](http://127.0.0.1:8765/?example=order)将对照组切到 `ORDER-03`，点击 **退化 → 实验矩阵** 即可复查。
+## 接入自己的智能体
 
-| 业务 | ORDER-03 | ORDER-04 | 修复 | 退化 |
-| --- | ---: | ---: | ---: | ---: |
-| 退款 | 7/8 | 5/8 | 1 | 3 |
-| 物流 | 5/8 | 8/8 | 3 | 0 |
-
-这里衡量分流、交接和固定答复。16 条请求来自 8 个模板，去掉“签收通知”这一对题，净增就归零。查看[矩阵截图](docs/assets/matrix.jpg)、[十秒操作演示](docs/assets/walkthrough.gif)、[逐题记录](integrations/swarm/order.md)和[评测方法](docs/metrics.md)。
-
-## 接入自己的 Agent
-
-在虚拟环境中运行 `python3 -m pip install .` 即可从其他目录导入 SDK。安装后也可用 `agent-eval` 代替 `python3 -m agent_eval`。
-
-已有日志时，为[事件或消息](docs/format.md#最小输入)添加检查项，用 `agent-eval serve draft.json` 直接打开，或在运行中的工作台导入 JSON。要验证程序修复，在适配器里调用自己的 Agent，用 `session.emit` 记录请求和回执。下面用一个本地工单助手演示跨轮检查。
+先用一个本地函数模拟两个角色。规划者让审查者检查构建 `B-42`。它和最新构建 `latest` 恰好都失败了，只核对最终回复就发现不了查错对象的问题。
 
 ```python
-from agent_eval import evaluate, run_cases
-from agent_eval.support import SCENARIO, support_agent
+from agent_eval import report, run_cases
 
-def factory(session):
-    return support_agent(session, reuse_ticket=False)
+def agent(session):
+    def run(turn):
+        build = turn["text"]
+        ref = session.emit("handoff", "Inspect", {"build": build}, agent="Planner")
+        target = build
+        session.emit("tool", "get_build", {"build": target}, agent="Reviewer", parents=[ref])
+        return {"B-42": "failed", "latest": "failed"}[target]
+    return run
 
-case = run_cases([SCENARIO], factory)[0]
-for check in evaluate(case)["checks"]:
-    if check["status"] == "fail":
-        print(check["id"], check["evidence"])
-# ticket [3, 7]
+case = {
+    "id": "CI-1", "title": "Inspect a build", "group": "CI",
+    "turns": [{"text": "B-42"}],
+    "checks": [
+        {"id": "target", "label": "Same build", "kind": "same", "path": "data.build",
+         "where": {"type": "handoff"}, "then": {"name": "get_build"}},
+        {"id": "reply", "label": "Build status", "kind": "equals",
+         "where": {"type": "answer"}, "path": "data.text", "value": "failed"},
+    ],
+}
+result = report(run_cases([case], agent))["rows"][0]["candidate"]
+print([(c["id"], c["status"]) for c in result["checks"]])
 ```
 
-第 3 步拿到工单号 `R-914`，第 7 步却用 `NEW` 续办。把 `reuse_ticket` 改成 `True` 重跑，工单号检查通过。[多轮执行与版本对照](项目总览.md#python-sdk)
+初次运行两项都通过。把 `target = build` 改为 `target = "latest"` 再跑，只有 `target` 失败，证据指向事件 #2 和 #3。实际接入时，把查询逻辑替换为自己的智能体，用 [`session.emit`](docs/format.md) 记录真实动作。[比较两个实现](项目总览.md#比较两个实现)
 
-| 入口 | 支持范围 |
-| --- | --- |
-| 自有模型或服务 | Python 适配器调用自己的客户端。已有轨迹可离线重评，支持[文本 Chat Completions 消息](examples/messages.json) |
-| 框架消息 | [LangGraph](integrations/langgraph/README.md) 图状态、[AgentScope](integrations/agentscope/README.md) 消息、[Spring AI](integrations/spring-ai/README.md) Java 导出 |
-| 跨角色执行 | [OpenAI Agents SDK](integrations/openai_agents/README.md) 的 Runner 执行预设交接和工具调用。[Swarm](integrations/swarm/README.md) 用 MLX LM 实际运行 4-bit Qwen2.5-0.5B-Instruct 和 Qwen3-0.6B |
-| 可选语义裁判 | SDK 接受自定义裁判。CLI 显式启用 `--judge` 可把标题、标准和事件发送给配置的 HTTPS `/chat/completions` 接口。[数据范围](SECURITY.md) |
+## 调用模型 API
 
-## 如何判断多智能体是否值得
-
-同一批任务，先核对最终状态和答复，再按调用编号核对角色交接。报告把证据不足、严重违规和普通失败分开，支持按任务或角色排查。重复运行可衡量稳定性。提供实际用量后，还能比较延迟、Token 和每次成功的成本。详见[十三个评测维度](docs/metrics.md)。
-
-[单体、串行协作和并行协作](benchmarks/coordination/README.md)三组程序都完成了 8/8 题。并行执行将各题最长工具依赖路径之和从 64 步缩短到 48 步，却多查了 14 次目录。真实耗时还取决于每次查询的延迟。
-
-## 对照实验
-
-同一组 [12 条合成工单](benchmarks/tool_handoff/README.md)，实际运行 AgentEvals 0.0.9 的轨迹匹配和 DeepEval 4.3.7 的工具正确性指标。下表摘取三个场景，✓ 表示满足该列的判定条件。
-
-| 发生了什么 | AgentEvals 严格 | AgentEvals 无序 | DeepEval 核对输入输出 | Studio 任务规则 |
-| --- | :---: | :---: | :---: | :---: |
-| C02 请求正确，回执显示错人接手 | ✓ | ✓ | ✗ | ✗ |
-| C04 两次相互独立的查询换序 | ✗ | ✓ | ✓ | ✓ |
-| C05 交接之后才查权限 | ✗ | ✓ | ✓ | ✗ |
-
-DeepEval 这一列的阈值为 1。Studio 使用 [12 条业务规则](benchmarks/tool_handoff/studio_checks.json)，分别核对查询对象、授权顺序、接手记录和最终答复。其他框架也能组合指标或扩展代码。可查[七种外部配置的逐项结果](benchmarks/tool_handoff/table.md)和[评分记录](benchmarks/tool_handoff/external.json)。
-
-另一组[双工单实验](benchmarks/interleaving/README.md)枚举了 648 条合成轨迹。仅比较首对事件并统计次数，误放 12/216 条错例、误拦 72/216 条正确轨迹。`chain` 与逐对象手写检查结果相同，两类错误均为 0，另有 216 条证据不足。两组定向样本只检验上述行为，不能推算线上错误率。
+按[供应商指南](docs/providers.md)设置 `EVAL_MODEL_URL`、`EVAL_MODEL_NAME` 和 `EVAL_MODEL_PROTOCOL`。托管服务还需注入 `EVAL_MODEL_KEY`。下面让单体、串行团队和并行团队各做同一道题。**最多请求 6 次，托管调用可能计费。**
 
 ```sh
-python3 -m benchmarks.interleaving.run
-python3 -m benchmarks.tool_handoff.run
+mkdir -p runs
+python3 -m examples.team_api --limit 1 > runs/team-run.json
+python3 -m agent_eval compare runs/team-run.json --summary
 ```
 
-我们还回放了 [τ²-Bench Telecom 公开记录](benchmarks/tau2/README.md#转人工与环境检查)。在要求转人工的 80 次运行中，74 次通过归档的服务状态检查，其中 25 次没有发起转人工请求。加上这项检查后，49 次通过，逐条与原始判定一致。
+只有采集命令会发出请求。也可直接[离线回放已有结果](docs/team-api.md)，或在 Python 中使用 [`chat` 与 `record`](docs/models.md)。
 
-按需求了解 [DeepEval、Inspect AI、Langfuse 等八个项目的适用场景](docs/alternatives.md)。
+### 模型与框架
 
-## 架构与持续集成
+| 入口 | 能运行什么 | 验证范围 |
+| --- | --- | --- |
+| [本机模型](docs/models.md) | `chat` 单次请求，`record` 采集可重评的对话 | 本机 MLX LM 服务实跑 Qwen2.5-0.5B-Instruct 和 Qwen3-0.6B，均为 4 位量化 |
+| [托管 API](docs/providers.md) | OpenAI Chat Completions 与 Responses、Anthropic Messages、Gemini `generateContent`，以及 DeepSeek、Kimi、Qwen、GLM、MiniMax 的兼容接口 | 非流式文本。模拟响应验证协议，未实测托管服务 |
+| [LangGraph 1.3.6](integrations/langgraph/parallel/README.md) · [AgentScope 1.0.21](integrations/agentscope/README.md) | 导入图状态或消息 | 本机运行图和流水线，[LangGraph Swarm](integrations/swarm/README.md) 另有真实模型路由实验 |
+| [CrewAI 1.15.54](integrations/crewai/README.md) · [AutoGen 0.7.5](integrations/autogen/README.md) · [OpenAI Agents SDK 0.30.0](integrations/openai_agents/README.md) | 从示例工作流导出事件 | 框架真实执行，模型按脚本答复 |
+| [Spring AI 1.1.8](integrations/spring-ai/README.md) | 导出 Java 消息 | 真实消息对象，内容为合成样例 |
+| [OpenTelemetry 1.46.2](integrations/opentelemetry/README.md) | 把关联的 Span 转成交接记录 | 两个读者和一个编辑按脚本运行，由 SDK 本机采集，无需部署收集器 |
+| [可选裁判](docs/models.md) | Python 回调或 HTTPS Chat Completions 裁判 | 与被测模型分开配置。[核对标注一致性](examples/agreement.md) |
 
-```mermaid
-flowchart LR
-    A[SDK 运行或轨迹导入] --> B[对齐任务与规则]
-    B --> C[检查事件和状态]
-    C --> D[对照结果]
-    D --> E[命令行与集成门禁]
-    D --> F[本地工作台]
-    F -->|保存| G[(SQLite)]
-```
+## 框架选型
 
-`运行或导入 → 对齐任务与规则 → 按事件评分 → 版本对照 → 工作台 / CI`
+按要回答的问题选择工具。[依据与范围](docs/alternatives.md) · [同一批 12 个任务的实测对照](docs/alternatives.md#measured-results)
 
-[Python SDK](agent_eval/__init__.py)、命令行和本地服务共用评分器。工作台用原生 JavaScript，SQLite 保存数据集版本和任务报告。切换对照组复用已有判定。分组分析可按角色或业务定位用例，有用量记录时显示 P50、P95 和每次成功成本。
+| 工具 | 适合评测什么 | 如何查看结果 |
+| --- | --- | --- |
+| **Agent Eval Studio** | 多一个角色，哪些任务修好了，哪些退化了？ | 逐题对照、交接检查和事件回放 |
+| DeepEval | 工具参数、输出与接手的智能体 | Python 指标与测试报告 |
+| Inspect AI | 包含智能体、工具和沙盒的任务 | 评分器与 Inspect View |
+| Langfuse | 智能体与工具的调用记录 | 轨迹视图与实验对照 |
+| Ragas | 检索质量、工具顺序与参数 | 指标与数据集实验 |
+| AgentBench | 智能体在交互环境中的表现 | 按任务查看基准结果 |
+| Promptfoo | 提示词、模型与工具顺序变更 | 断言与配置对照 |
+
+以 [12 条工单的对照实验](benchmarks/tool_handoff/README.md)为例，两次独立查询可以换序（`C04`），但不能先转接再授权（`C05`）。严格顺序匹配会拒绝两者，忽略顺序则都会放过。Studio 按任务依赖检查，让 `C04` 通过，并指出 `C05` 在事件 #4 提前转接。
+
+## 复现实验
 
 ```sh
-python3 -m agent_eval score examples/messages.json --summary --gate
-python3 -m unittest discover -s tests
+python3 -m agent_eval analyze --example team --baseline single --candidate parallel
 ```
 
-`--gate` 通过返回 `0`，未通过返回 `1`，输入错误返回 `2`。多组实验要求首组之后的全部候选通过。工作台面向单机使用，导入上限 2 MiB。更大的记录可用 CLI 处理。
+**单体与并行团队对照**　在本机 Qwen3 实验中，两组各答对 12 题中的 2 题。团队修复了 `CODE-2`，却在 `NOTE-1` 上退化，多调用了 24 次模型，多用 1,938 个输入 Token。打开**实验矩阵**，选择 `parallel` 列的 `NOTE-1`，进入**双轨对照**。两位读者都判断正确，编辑收到了两条建议，最终却选了 A，正确答案是 D。该实验未记录耗时和费用。
 
-[pytest 与 JUnit](examples/pytest_gate.py) · [预约超时与重复写入](examples/retry.md) · [开发与打包](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+- [单体、串行与并行团队](benchmarks/team_model/README.md)保留 **12 道自建题**的 72 条 Qwen3 轨迹，含选项顺序对照。[改编自 BIG-Bench Hard 的 64 题](benchmarks/public_tasks/study.md)按原选项顺序分别通过 17、15、16 题。两个实验都不足以推断团队普遍占优。
+- [改变交接内容](benchmarks/handoff_effect/README.md)。72 次修改读者建议都改变了归并者的选项分数，最终选项却一次也没变。把选项倒序排列后，`NOTE-1` 的答案变了。
+- [648 条交错调用轨迹](benchmarks/scoreboard/README.md)对比四种交接检查方法。按编号关联的规则与手写逐次检查都符合全部样例标签。[查看 AgentEvals 和 DeepEval 七种配置的结果](benchmarks/tool_handoff/table.md)。
+- [τ²-Bench](benchmarks/tau2/README.md)展示只看最终状态为什么会漏掉必要转接。[一致性实验](benchmarks/agreement/README.md)用公开人工标注复核既有裁判结果。
 
+## 技术架构
 
-[模型与裁判](docs/models.md) · [接口速查](docs/reference.md) · [分享汇总](docs/sharing.md) · [路线图](ROADMAP.md) · [问题反馈](.github/ISSUE_TEMPLATE/bug_report.md) · [引用](CITATION.cff)
+Python 负责执行与评分，原生 JavaScript 工作台读取同一份报告，SQLite 存储已保存的数据集和任务。工作台输入上限为 2 MiB，更大的文件可用命令行处理。[系统架构](docs/architecture.md) · [SDK、CLI 与 HTTP](docs/reference.md) · [扩展规则](docs/format.md#检查规则)
+
+[首次贡献](CONTRIBUTING.md#first-contribution) · [反馈问题](.github/ISSUE_TEMPLATE/bug_report.md) · [安全](SECURITY.md) · [规划](ROADMAP.md) · [更新记录](CHANGELOG.md) · [数据来源](docs/provenance.md) · [引用](CITATION.cff) · [MIT](LICENSE)

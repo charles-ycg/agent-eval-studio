@@ -13,7 +13,11 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: pip
-    directory: "/integrations/swarm"
+    directories:
+      - "/integrations/swarm"
+      - "/integrations/autogen"
+      - "/docs"
+      - "/benchmarks/tool_handoff"
     schedule:
       interval: weekly
   - package-ecosystem: pip

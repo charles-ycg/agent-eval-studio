@@ -1,14 +1,15 @@
 import io
 import json
 import unittest
-from contextlib import redirect_stdout, redirect_stderr
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from pathlib import Path
 
-from agent_eval import report, run_cases
+from agent_eval import report, review_report, run_cases
 from agent_eval.__main__ import main
-from agent_eval.support import SCENARIO, paired_runs, support_agent
 from agent_eval.inputs import loads
+from agent_eval.support import SCENARIO, paired_runs, support_agent
 
 
 class IntegrationTests(unittest.TestCase):
@@ -33,7 +34,8 @@ class IntegrationTests(unittest.TestCase):
 
     def test_invalid_event_only_interrupts_its_own_trial(self):
         for invalid in ({"data": []}, {"data": None}, {"kind": " "}, {"name": 17},
-                        {"agent": ""}, {"turn": True}, {"turn": -1}):
+                        {"agent": ""}, {"turn": True}, {"turn": -1}, {"parents": (1,)},
+                        {"propagated_from": {1}}, {"recovered_from": float("inf")}):
             with self.subTest(invalid=invalid):
                 attempts = 0
 
@@ -51,6 +53,72 @@ class IntegrationTests(unittest.TestCase):
                                  ["pass", "unknown", "pass"])
                 self.assertFalse(rows[1]["complete"])
                 self.assertEqual([event["type"] for event in rows[1]["events"]], ["error"])
+
+    def test_event_numbers_link_a_failure_and_recovery_in_each_trial(self):
+        def factory(session):
+            def respond(turn):
+                session.emit("tool", "read", {"call_id": "a"})
+                timeout = session.emit("result", "read", {"call_id": "a", "status": "timeout"})
+                blocked = session.emit("error", "join", {}, propagated_from=timeout)
+                audit = session.emit("audit", "ledger", {"status": "ok"}, recovered_from=blocked)
+                refs = [audit]
+                session.emit("message", "reply", {"parents": "payload"}, agent="Writer", parents=refs)
+                refs.clear()
+                return "verified"
+            return respond
+
+        task = {"id": "a", "group": "orders", "title": "Check ledger", "turns": [{"text": "check"}],
+                "checks": [{"id": "reply", "label": "Replied", "kind": "exists", "where": {"type": "answer"}}]}
+        saved = report(run_cases([task], factory, repeats=2))
+        self.assertEqual(review_report(loads(json.dumps(saved)))["reports"][0], saved)
+        for row in saved["rows"]:
+            run = row["candidate"]
+            self.assertEqual(run["events"][5], {
+                "type": "message", "name": "reply", "agent": "Writer", "turn": 1,
+                "data": {"parents": "payload"}, "parents": [5],
+            })
+            self.assertEqual(run["lineage"]["issues"], [])
+            self.assertEqual([(e["source"], e["target"], e["kind"]) for e in run["lineage"]["edges"]],
+                             [(2, 3, "call"), (3, 4, "propagation"), (4, 5, "recovery"), (5, 6, "parent")])
+
+    def test_invalid_references_are_reported_without_interrupting_the_trial(self):
+        def factory(session):
+            def respond(turn):
+                if turn["text"] == "first":
+                    session.emit("error", "read", {}, parents=[])
+                else:
+                    session.emit("message", "notice", {}, parents=[2])
+                    session.emit("error", "join", {}, propagated_from=False, recovered_from=0)
+                return "done"
+            return respond
+
+        task = {"id": "a", "group": "orders", "title": "Check twice", "turns": [{"text": "first"}, {"text": "second"}],
+                "checks": [{"id": "n", "label": "Both replies", "kind": "count", "where": {"type": "answer"}, "value": 2}]}
+        run = report(run_cases([task], factory))["rows"][0]["candidate"]
+        self.assertEqual(run["status"], "pass")
+        self.assertNotIn("parents", run["events"][0])
+        self.assertEqual(run["lineage"]["edges"], [])
+        self.assertEqual(run["lineage"]["issues"], [
+            {"event": 5, "code": "invalid_parents"},
+            {"event": 6, "code": "invalid_propagation"},
+            {"event": 6, "code": "invalid_recovery"},
+        ])
+
+    def test_parallel_workers_get_their_own_numbers(self):
+        def factory(session):
+            def respond(turn):
+                def worker(i):
+                    return session.emit("message", "read", {"slot": i})
+
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    refs = list(pool.map(worker, range(16)))
+                session.emit("message", "join", {}, parents=refs)
+                return "done"
+            return respond
+
+        task = {**SCENARIO, "turns": [{"text": "read"}]}
+        events = run_cases([task], factory)[0]["events"]
+        self.assertEqual([events[i - 1]["data"]["slot"] for i in events[-2]["parents"]], list(range(16)))
 
     def test_late_events_cannot_change_returned_trials(self):
         callbacks = []

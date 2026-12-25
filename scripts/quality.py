@@ -1,6 +1,7 @@
 """Run from a checkout with Node 24+ and a non-editable test install.
 
 python -m pip install '.[test]' coverage==7.13.4 ruff==0.17.8
+python -m pip install --require-hashes -r docs/requirements-site.txt
 python scripts/quality.py
 """
 
@@ -22,7 +23,16 @@ def check_install(folder):
         "agent-eval.exe" if os.name == "nt" else "agent-eval"
     )
     package = Path(sysconfig.get_path("purelib")) / "agent_eval"
-    for asset in ("ui/app.js", "ui/index.html", "ui/style.css", "ui/logo.svg"):
+    for asset in (
+        "ui/history.js",
+        "ui/app.js",
+        "ui/index.html",
+        "ui/style.css",
+        "ui/logo.svg",
+        "ui/replay.js",
+        "ui/replay.css",
+        "team.json",
+    ):
         assert (package / asset).is_file(), asset
 
     def cli(*args, code=0):
@@ -65,6 +75,28 @@ def check_install(folder):
     assert "| SWARM-08 | 7/8 |" in cli("compare", package / "swarm.json", "--summary")
     assert len(json.loads(cli("compare", package / "swarm.json"))["reports"]) == 8
 
+    team = json.loads(
+        cli(
+            "analyze",
+            "--example",
+            "team",
+            "--baseline",
+            "single",
+            "--candidate",
+            "parallel",
+        )
+    )
+    value = team["team_value"]
+    assert value["paired"]["gained"] == value["paired"]["lost"] == 1
+    assert value["usage"]["input_tokens"]["delta"] == 1938
+    assert (
+        json.loads(cli("score", ROOT / "examples/recorded.json", "--gate"))["summary"][
+            "pass"
+        ]
+        == 2
+    )
+    cli("record", "--help")
+
     retry = folder / "retry.json"
     retry.write_bytes(
         subprocess.check_output(
@@ -101,8 +133,12 @@ def main():
         ],
         check=True,
     )
-    subprocess.run(["node", "--check", "agent_eval/ui/app.js"], check=True)
-    subprocess.run(["node", "--test", "tests/workbench.test.cjs"], check=True)
+    for script in ("app.js", "history.js", "replay.js"):
+        subprocess.run(["node", "--check", "agent_eval/ui/" + script], check=True)
+    subprocess.run(
+        ["node", "--test", "tests/workbench.test.cjs", "tests/replay.test.cjs"],
+        check=True,
+    )
     # Keep the order of set iteration stable when comparing branch reports.
     subprocess.run(
         [

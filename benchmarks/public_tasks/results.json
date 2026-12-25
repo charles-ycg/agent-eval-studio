@@ -1,0 +1,81 @@
+{
+  "revision": "9ee07bd481feebf959a6b59d61ea57bdcf30964d",
+  "sha256": {
+    "word_sorting": "2a6132d2c99f00d0d2eb1113ac6b4a918bd969d863c48749210d969713db8d43",
+    "dyck_languages": "3f9badedf15c2be1ce53d94fdf016299bb30ba231ef087ab9f51a7ed6d0bdc25"
+  },
+  "results": {
+    "single": {
+      "word_sorting": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 0
+      },
+      "dyck_languages": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 0
+      }
+    },
+    "serial": {
+      "word_sorting": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 500
+      },
+      "dyck_languages": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 500
+      }
+    },
+    "parallel": {
+      "word_sorting": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 500
+      },
+      "dyck_languages": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 0,
+        "hidden": 0,
+        "passed": 250,
+        "delegated": 500
+      }
+    },
+    "parallel-positional": {
+      "word_sorting": {
+        "cases": 250,
+        "exact": 250,
+        "misplaced": 250,
+        "hidden": 250,
+        "passed": 0,
+        "delegated": 500
+      },
+      "dyck_languages": {
+        "cases": 250,
+        "exact": 29,
+        "misplaced": 250,
+        "hidden": 29,
+        "passed": 0,
+        "delegated": 500
+      }
+    }
+  }
+}

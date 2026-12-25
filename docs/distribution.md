@@ -1,6 +1,6 @@
-# Build and verify 0.4.0
+# Build and verify 0.5.0
 
-[Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [CI](../.github/workflows/test.yml)
+[Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [Data and recording provenance](provenance.md) · [CI](../.github/workflows/test.yml)
 
 Use a clean source tree with Python 3.13. The build reads local files. It does not publish anything. Install the build tools in a separate environment.
 
@@ -8,18 +8,18 @@ Use a clean source tree with Python 3.13. The build reads local files. It does n
 python3 -m venv .venv/build
 .venv/build/bin/python -m pip install setuptools==84.2.1 wheel==0.48.0 packaging==26.4
 .venv/build/bin/python scripts/package.py
-(cd dist && shasum -a 256 -c SHA256SUMS-0.4.0.txt)
+(cd dist && shasum -a 256 -c SHA256SUMS-0.5.0.txt)
 ```
 
-On Linux, `sha256sum -c SHA256SUMS-0.4.0.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
+On Linux, `sha256sum -c SHA256SUMS-0.5.0.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
 
 | File | Contents |
 | --- | --- |
-| `agent-eval-studio-0.4.0-source.zip` | Developer tree with tests, documentation and integration examples |
-| `agent_eval_studio-0.4.0.tar.gz` | Python source distribution |
-| `agent_eval_studio-0.4.0-py3-none-any.whl` | Offline SDK, CLI, web UI and the six built-in examples |
-| `agent-eval-studio-0.4.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
-| `SHA256SUMS-0.4.0.txt` | Hashes of the four files above |
+| `agent-eval-studio-0.5.0-source.zip` | Developer tree with tests, documentation and integration examples |
+| `agent_eval_studio-0.5.0.tar.gz` | Python source distribution |
+| `agent_eval_studio-0.5.0-py3-none-any.whl` | Offline SDK, CLI, web UI and the seven built-in examples |
+| `agent-eval-studio-0.5.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
+| `SHA256SUMS-0.5.0.txt` | Hashes of the four files above |
 
 The inventory covers the wheel. Audit your interpreter, container image and optional integrations separately. The model weights, original Telecom data and third-party SDKs are separate downloads.
 
@@ -33,14 +33,14 @@ The inventory covers the wheel. Audit your interpreter, container image and opti
 
 ## Repository metadata
 
-Suggested About text
+GitHub About
 
-> Local regression testing for multi-agent systems. Trace tool calls across handoffs, verify side effects and compare changes case by case.
+> Compare agent teams on the same tasks. Trace regressions through handoffs and tool calls, then measure the extra cost per success.
 
-Suggested topics
+Repository topics
 
-`agent-evaluation` · `multi-agent` · `llm-evaluation` · `agent-testing` · `observability` · `regression-testing` · `langgraph` · `python`
+`agent-evaluation` · `multi-agent` · `evaluation-framework` · `benchmarking` · `llm-evaluation` · `agent-testing` · `observability` · `regression-testing` · `langgraph` · `python`
 
-[Project banner](assets/banner.svg) · [Icon](../agent_eval/ui/logo.svg) · [Recorded walkthrough](assets/walkthrough.gif)
+[Project banner](assets/banner.svg) · [Icon](../agent_eval/ui/logo.svg) · [Recorded walkthrough](assets/walkthrough.gif) · [中文演示](assets/walkthrough-zh.gif)
 
 中文说明见[本地安装](start.md)。请在干净目录构建，逐项核对校验和，检查包内数据、授权和仓库权限。完整源码用 ZIP，离线安装核心工具用 wheel。物料清单只覆盖 wheel，集成示例、Python 解释器及容器基础镜像需另行核验。

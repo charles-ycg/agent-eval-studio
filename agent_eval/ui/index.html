@@ -6,6 +6,9 @@
   <title data-en="Agent Eval Studio · Workbench">Agent Eval Studio · 评测工作台</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/replay.css">
+  <script src="/replay.js" defer></script>
+  <script src="/history.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -15,14 +18,14 @@
       <img src="/logo.svg" alt="" width="28" height="28">Agent Eval Studio
     </div>
     <nav aria-label="工作台" data-en-aria-label="Workbench">
-      <button data-view="report" aria-current="page" data-en="Compare">实验对比</button>
+      <button data-view="report" aria-current="page" data-en="Experiments">实验对比</button>
       <button data-view="datasets" data-en="Datasets">数据集</button>
       <button data-view="tasks" data-en="History">任务历史</button>
     </nav>
-    <span class="local" data-en="Local · v0.4.0">本地运行 · v0.4.0</span>
+    <span class="local" data-en="Local · v0.5.0">本地运行 · v0.5.0</span>
     <a id="language" href="/?lang=en" aria-label="切换到英语" title="切换语言会重新加载页面，未保存的修改将丢失" data-en-aria-label="Switch to Chinese" data-en-title="Switching languages reloads the page. Unsaved changes will be lost." data-en="中文">EN</a>
-    <button id="upload" title="导入评测输入 JSON，重评已记录的轨迹" data-en-title="Import evaluation input JSON to rescore recorded traces" data-en="Import JSON">导入 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
-    <button id="edit" class="primary" data-en="Edit &amp; rescore">编辑与重评</button>
+    <button id="upload" title="导入轨迹重新评分，或只读查看含轨迹的完整报告" data-en-title="Rescore replay inputs or inspect a full report without rescoring" data-en="Import JSON">导入 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="edit" data-en="Edit input">编辑输入</button>
   </div>
 </header>
 <main class="wrap">
@@ -35,6 +38,7 @@
       <div class="tools">
         <button id="openDemos" popovertarget="demos" data-en="Examples">打开示例</button>
         <div id="demos" popover role="group" aria-label="本地示例" data-en-aria-label="Local examples">
+          <button id="team" popovertarget="demos" popovertargetaction="hide" title="用本机 Qwen3 的记录对照单体、串行和并行" data-en-title="Compare single, serial and parallel runs of Qwen3" data-en="Single vs. team">单体与团队</button>
           <button id="handoff" popovertarget="demos" popovertargetaction="hide" title="核对并行请求、乱序回执和最终台账" data-en-title="Verify parallel requests, out-of-order receipts and the final ledger" data-en="Parallel pickups">并行取件</button>
           <button id="demo" popovertarget="demos" popovertargetaction="hide" title="比较七对合成轨迹" data-en-title="Compare seven pairs of synthetic traces" data-en="Collaboration">协作示例</button>
           <button id="support" popovertarget="demos" popovertargetaction="hide" title="执行两个本地工单脚本" data-en-title="Run two local support scripts" data-en="Run support scripts">运行工单脚本</button>
@@ -46,8 +50,10 @@
         <div id="exports" popover role="group" aria-label="导出原始实验" data-en-aria-label="Export original experiment">
           <button id="exportStats" popovertarget="exports" popovertargetaction="hide" disabled
             title="按原始配置顺序汇总，不含名称和轨迹" data-en-title="Original variant order. No names or traces." data-en="Counts only">仅汇总数字</button>
+          <button id="exportInput" popovertarget="exports" popovertargetaction="hide" disabled
+            title="含所有配置、输入、规则和原始事件，可重新导入" data-en-title="All variants, inputs, checks and events. Reimport to rescore." data-en="Replay input">可重评的输入</button>
           <button id="export" popovertarget="exports" popovertargetaction="hide" disabled
-            title="包含所有输入、答复和事件，分享前请检查敏感信息" data-en-title="Includes messages and events. Check for sensitive data before sharing." data-en="Report with full traces">原报告（含完整轨迹）</button>
+            title="包含所有输入、答复和事件，分享前请检查敏感信息" data-en-title="Includes messages and events. Check for sensitive data before sharing." data-en="Full report with traces">原报告（含完整轨迹）</button>
         </div>
         <button id="store" class="primary" disabled data-en="Save dataset">保存数据集</button>
       </div>
@@ -67,6 +73,7 @@
         <div id="variants" hidden></div>
       </section>
       <section id="summary" aria-live="polite" aria-label="评测概要" data-en-aria-label="Evaluation summary"></section>
+      <div id="spend" hidden></div>
       <section id="slices" aria-label="分组分析" hidden data-en-aria-label="Breakdown">
         <span class="help" id="sliceHelp">
           <button type="button" aria-label="分组统计说明" aria-describedby="sliceTip" data-en-aria-label="About the breakdown">i</button>
@@ -111,11 +118,33 @@
   <section id="tasks" hidden>
     <div class="intro">
       <h1 data-en="History">任务历史<span class="help"><button type="button" aria-label="历史任务说明" aria-describedby="taskTip" data-en-aria-label="About run history">i</button><span role="tooltip" id="taskTip" hidden data-en="Reruns use the original dataset version. Open a report to see results.">重新评测沿用原数据集版本。打开报告可查看验收结果。</span></span></h1>
-      <div class="tools"><button id="refreshTasks" data-en="Refresh">刷新</button><button class="primary" id="selectSet" data-en="Select dataset">选择数据集</button></div>
+      <div class="tools"><button id="refreshTasks" data-en="Refresh">刷新</button><button id="compareRuns" hidden data-en="Compare runs">任务对比</button><button class="primary" id="selectSet" data-en="Select dataset">选择数据集</button></div>
     </div>
     <div class="panel" id="history"></div>
   </section>
 </main>
+<dialog id="runPair" aria-labelledby="pairTitle" aria-describedby="pairTip">
+  <form id="pairForm">
+    <h2 id="pairTitle" data-en="Compare runs">任务对比</h2>
+    <p id="pairTip" data-en="Compare saved verdicts for the same tasks and checks. No rescoring.">选择用例和规则一致的两次任务，直接比较原判定。</p>
+    <div class="pair-fields">
+      <fieldset>
+        <legend data-en="Reference">对照组</legend>
+        <select id="baseTask" aria-describedby="baseRevision" aria-label="对照任务" data-en-aria-label="Reference run"></select>
+        <select id="baseVariant" aria-label="对照配置" data-en-aria-label="Reference variant"></select>
+        <small id="baseRevision"></small>
+      </fieldset>
+      <fieldset>
+        <legend data-en="Current">当前组</legend>
+        <select id="newTask" aria-describedby="newRevision" aria-label="当前任务" data-en-aria-label="Current run"></select>
+        <select id="newVariant" aria-label="当前配置" data-en-aria-label="Current variant"></select>
+        <small id="newRevision"></small>
+      </fieldset>
+    </div>
+    <p id="pairWarning" role="alert" hidden></p>
+    <div class="end"><button type="button" id="cancelPair" data-en="Cancel">取消</button><button class="primary" id="runCompare" disabled data-en="View comparison">查看对比</button></div>
+  </form>
+</dialog>
 <dialog id="editor" aria-labelledby="editor-title">
   <div class="section-title"><h2 id="editor-title" data-en="Traces and rules">轨迹与规则<span class="help"><button type="button" aria-label="输入格式说明" aria-describedby="editTip" data-en-aria-label="About input formats">i</button><span role="tooltip" id="editTip" hidden data-en="Use a case array, a baseline / candidate pair or a variants list. Rescoring checks recorded traces without calling a model.">支持用例数组、baseline / candidate 对照和 variants 多组实验。重评只检查记录，不会调用模型。</span></span></h2><button id="close" data-en="Cancel">取消</button></div>
   <textarea id="source" autofocus spellcheck="false" aria-label="JSON 评测数据" data-en-aria-label="Evaluation input (JSON)" aria-describedby="invalid"></textarea>

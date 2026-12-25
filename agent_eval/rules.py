@@ -7,9 +7,10 @@ from copy import deepcopy
 
 from .adapters import normalize_case
 from .chain import check_chain, validate_chain
-from .inputs import equal, validate_json, verdict
+from .inputs import InputError, equal, invalid, validate_json, verdict
 from .selectors import MISSING, exclusive, fixed, matches, nonempty, path as valid_path, read, selector, text
 
+VERDICT_FIELDS = ("status", "reason", "evidence")
 _COMMON = {"id", "label", "kind", "owner", "weight", "required", "critical"}
 _FIELDS = {
     "exists": {"where"},
@@ -24,97 +25,120 @@ _FIELDS = {
 }
 
 
-def _require(condition, message):
-    if not condition:
-        raise ValueError(message)
-
-
-def validate_case(case):
+def validate_case(case, *, lang="zh"):
     """Normalize and validate before dispatching any model judge."""
-    case = normalize_case(case)
-    validate_json(case)
+    def require(condition, english, chinese):
+        if not condition:
+            raise invalid(lang, english, chinese)
+
+    case = normalize_case(case, lang=lang)
+    validate_json(case, lang=lang)
     for field in ("id", "title", "group"):
-        _require(text(case.get(field)), f"用例 {field} 须为非空字符串")
+        require(text(case.get(field)), f"{field} must be a nonempty string.", f"用例 {field} 须为非空字符串")
     if "scenario_id" in case:
-        _require(text(case["scenario_id"]), "scenario_id 须为非空字符串")
+        require(text(case["scenario_id"]), "scenario_id must be a nonempty string.", "scenario_id 须为非空字符串")
     if "trial" in case:
-        _require(type(case["trial"]) is int and case["trial"] > 0, "trial 须为正整数")
+        require(type(case["trial"]) is int and case["trial"] > 0,
+                "trial must be a positive integer.", "trial 须为正整数")
     usage = case.get("usage", {})
-    _require(isinstance(usage, dict), "usage 须为对象")
+    require(isinstance(usage, dict), "usage must be an object.", "usage 须为对象")
     for name, value in usage.items():
         if name in ("duration_ms", "cost_usd"):
-            _require(type(value) in (int, float) and 0 <= value <= float_info.max,
-                     f"usage.{name} 须为非负有限数字")
+            require(type(value) in (int, float) and 0 <= value <= float_info.max,
+                    f"usage.{name} must be a finite nonnegative number.", f"usage.{name} 须为非负有限数字")
         elif name in ("model_calls", "input_tokens", "output_tokens"):
-            _require(type(value) is int and value >= 0, f"usage.{name} 须为非负整数")
+            require(type(value) is int and value >= 0,
+                    f"usage.{name} must be a nonnegative integer.", f"usage.{name} 须为非负整数")
         else:
-            raise ValueError(f"usage 未知的用量字段 {name}")
-    _require(type(case.get("complete", True)) is bool, "complete 须为布尔值")
-    _require(isinstance(case.get("events"), list), "events 须为数组")
+            raise invalid(lang, "Use only duration_ms, cost_usd, model_calls, input_tokens and output_tokens in usage.",
+                          f"usage 未知的用量字段 {name}")
+    require(type(case.get("complete", True)) is bool, "complete must be a boolean.", "complete 须为布尔值")
+    require(isinstance(case.get("events"), list), "events must be an array.", "events 须为数组")
     for i, event in enumerate(case["events"], 1):
-        _require(isinstance(event, dict) and text(event.get("type")) and text(event.get("name")),
-                 f"事件 {i} 缺少 type 或 name")
-        _require("agent" not in event or text(event["agent"]), f"事件 {i} 的 agent 无效")
-        _require(isinstance(event.get("data", {}), dict), f"事件 {i} 的 data 须为对象")
+        if not isinstance(event, dict) or not text(event.get("type")) or not text(event.get("name")):
+            raise invalid(lang, f"Event {i} needs nonempty type and name strings.", f"事件 {i} 缺少 type 或 name")
+        if "agent" in event and not text(event["agent"]):
+            raise invalid(lang, f"Event {i} needs a nonempty agent string.", f"事件 {i} 的 agent 无效")
+        if not isinstance(event.get("data", {}), dict):
+            raise invalid(lang, f"Event {i} data must be an object.", f"事件 {i} 的 data 须为对象")
         turn = event.get("turn", 1)
-        _require(type(turn) is int and turn >= 0, f"事件 {i} 的 turn 须为非负整数")
+        if type(turn) is not int or turn < 0:
+            raise invalid(lang, f"Event {i} turn must be a nonnegative integer.", f"事件 {i} 的 turn 须为非负整数")
 
-    _require(isinstance(case.get("checks"), list) and case["checks"], "checks 须为非空数组")
+    require(isinstance(case.get("checks"), list) and case["checks"],
+            "checks must be a nonempty array.", "checks 须为非空数组")
     ids = set()
     for i, rule in enumerate(case["checks"], 1):
-        _require(isinstance(rule, dict) and text(rule.get("id")) and text(rule.get("label")),
-                 f"规则 {i} 缺少 id 或 label")
+        require(isinstance(rule, dict) and text(rule.get("id")) and text(rule.get("label")),
+                f"Check {i} needs nonempty id and label strings.", f"规则 {i} 缺少 id 或 label")
         key, kind = rule["id"], rule.get("kind")
-        _require(key not in ids, f"规则 id 重复：{key}")
+        require(key not in ids, f"Duplicate check ID at check {i}. Use a unique id per check.", f"规则 id 重复：{key}")
         ids.add(key)
-        _require(text(kind) and (kind in _FIELDS or kind == "judge"), f"{key} 的 kind 无效")
-        # Custom judge callbacks may read their own metadata.
-        if kind != "judge":
+        require(text(kind) and (kind in _FIELDS or kind == "judge"),
+                f"Check {i} needs a supported kind, such as exists or equals.", f"{key} 的 kind 无效")
+        # Custom judge metadata must survive the round trip through a scored report.
+        if kind == "judge":
+            for field in VERDICT_FIELDS:
+                require(field not in rule, f"Remove {field} from check {i}. It is reserved for scoring results.",
+                        f"{key} 的 {field} 是评分结果保留字段")
+        else:
             extra = rule.keys() - _COMMON - _FIELDS[kind]
             if extra:
-                raise ValueError(f"{key} 有未知的 {kind} 字段 {min(extra)}")
+                allowed = ", ".join(sorted(_COMMON | _FIELDS[kind]))
+                raise invalid(lang, f"Check {i} has an unsupported field for {kind}. Use only {allowed}.",
+                              f"{key} 有未知的 {kind} 字段 {min(extra)}")
         if "owner" in rule:
-            _require(text(rule["owner"]), f"{key} 的 owner 须为非空字符串")
+            require(text(rule["owner"]), f"Check {i} owner must be a nonempty string.", f"{key} 的 owner 须为非空字符串")
         weight = rule.get("weight", 1)
-        _require(type(weight) is int and weight > 0, f"{key} 的 weight 须为正整数")
+        require(type(weight) is int and weight > 0,
+                f"Check {i} weight must be a positive integer.", f"{key} 的 weight 须为正整数")
         for flag in ("required", "critical"):
-            _require(type(rule.get(flag, False)) is bool, f"{key} 的 {flag} 须为布尔值")
+            require(type(rule.get(flag, False)) is bool,
+                    f"Check {i} {flag} must be a boolean.", f"{key} 的 {flag} 须为布尔值")
         if "all" in rule:
-            _require(kind == "before" and type(rule["all"]) is bool,
-                     f"{key} 的 all 仅适用于 before，须为布尔值")
+            require(kind == "before" and type(rule["all"]) is bool,
+                    f"Check {i} can use all only as a boolean for before.",
+                    f"{key} 的 all 仅适用于 before，须为布尔值")
         if "whole_token" in rule:
-            _require(kind == "contains" and type(rule["whole_token"]) is bool,
-                     f"{key} 的 whole_token 仅适用于 contains，须为布尔值")
+            require(kind == "contains" and type(rule["whole_token"]) is bool,
+                    f"Check {i} can use whole_token only as a boolean for contains.",
+                    f"{key} 的 whole_token 仅适用于 contains，须为布尔值")
         if kind == "chain":
-            validate_chain(rule)
+            validate_chain(rule, lang=lang)
             continue
         if kind == "judge":
-            _require(text(rule.get("rubric")), f"{key} 缺少 rubric")
+            require(text(rule.get("rubric")), f"Check {i} needs a nonempty rubric.", f"{key} 缺少 rubric")
             continue
         for field in (("where", "then") if kind in ("same", "before") else ("where",)):
-            _require(selector(rule.get(field)),
-                     f"{key} 的 {field} 须为含有效字段路径的非空对象")
+            require(selector(rule.get(field)),
+                    f"Check {i} needs a nonempty {field} object with valid field paths.",
+                    f"{key} 的 {field} 须为含有效字段路径的非空对象")
         if kind in ("same", "contains", "equals", "at_least"):
-            _require(valid_path(rule.get("path")), f"{key} 缺少有效 path")
+            require(valid_path(rule.get("path")), f"Check {i} needs a valid path.", f"{key} 缺少有效 path")
         if kind in ("equals", "contains", "count", "at_least"):
-            _require("value" in rule, f"{key} 缺少 value")
+            require("value" in rule, f"Check {i} needs a value.", f"{key} 缺少 value")
         if kind == "at_least":
-            _require(type(rule["value"]) in (int, float), f"{key} 需要数值下限")
+            require(type(rule["value"]) in (int, float), f"Check {i} needs a numeric value.", f"{key} 需要数值下限")
         if kind == "count":
-            _require(type(rule["value"]) is int and rule["value"] >= 0, f"{key} 需要非负整数 value")
+            require(type(rule["value"]) is int and rule["value"] >= 0,
+                    f"Check {i} needs a nonnegative integer value.", f"{key} 需要非负整数 value")
         if kind == "contains":
-            _require(text(rule["value"]), f"{key} 需要非空字符串 value")
+            require(text(rule["value"]), f"Check {i} needs a nonempty string value.", f"{key} 需要非空字符串 value")
     return case
 
 
-def index_cases(rows):
+def index_cases(rows, *, lang="zh"):
     if not isinstance(rows, list) or not rows:
-        raise ValueError("每个版本需提供非空用例数组")
+        raise invalid(lang, "Provide a nonempty cases array for each variant.", "每个版本需提供非空用例数组")
     index = {}
-    for row in rows:
-        case = validate_case(row)
+    for position, row in enumerate(rows, 1):
+        try:
+            case = validate_case(row, lang=lang)
+        except InputError as exc:
+            raise InputError(f"Case {position} - {exc}") from None
         if case["id"] in index:
-            raise ValueError(f"用例编号重复 {case['id']}")
+            raise invalid(lang, f"Duplicate case ID at position {position}. Use a unique id per case.",
+                          f"用例编号重复 {case['id']}")
         index[case["id"]] = case
     return index
 
@@ -310,23 +334,28 @@ def _check(case, rule, judge, en):
 
 def evaluate(case, judge=None, *, lang="zh"):
     """Return a diagnostic score and a separate release decision for one case."""
-    return score_validated(validate_case(case), judge, lang=lang)
+    return score_validated(validate_case(case, lang=lang), judge, lang=lang)
 
 
 def score_validated(case, judge, *, lang="zh"):
     """Score a normalized case, retaining an independent copy of rule evidence."""
-    _require(lang in ("zh", "en"), "lang 须为 zh 或 en")
+    if lang not in ("zh", "en"):
+        raise ValueError("lang 须为 zh 或 en")
     checks = []
     for rule in case["checks"]:
         item = {"required": True, "critical": False, "weight": 1, **deepcopy(rule)}
         passed, reason, evidence = _check(case, item, judge, lang == "en")
         status = "unknown" if passed is None else "pass" if passed else "fail"
         checks.append({**item, "status": status, "reason": reason, "evidence": evidence})
+    return _decision(checks, case.get("complete", True))
 
+
+def _decision(checks, complete):
+    """Combine recorded verdicts without running any check."""
     failed = [item for item in checks if item["status"] == "fail"]
     if any(item["critical"] for item in failed):
         return {"status": "critical", "score": 0, "checks": checks}
-    if not case.get("complete", True):
+    if not complete:
         return {"status": "unknown", "score": None, "checks": checks}
     unknown = any(item["status"] == "unknown" for item in checks)
     required_failure = any(item["required"] for item in failed)

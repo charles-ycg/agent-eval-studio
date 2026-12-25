@@ -4,14 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-eval-studio"
-version = "0.4.0"
-description = "Local evaluation and regression testing for single and multi-agent traces"
+version = "0.5.0"
+description = "Compare agent teams on the same tasks and trace regressions to handoffs, tool calls and outcomes"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 keywords = ["multi-agent", "evaluation", "llm-evaluation", "regression-testing", "tracing"]
 readme = "README.md"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/charles-ycg/agent-eval-studio"
+Documentation = "https://github.com/charles-ycg/agent-eval-studio/blob/main/README.en.md"
+Issues = "https://github.com/charles-ycg/agent-eval-studio/issues"
+Discussions = "https://github.com/charles-ycg/agent-eval-studio/discussions"
+Changelog = "https://github.com/charles-ycg/agent-eval-studio/blob/main/CHANGELOG.md"
 
 [project.scripts]
 agent-eval = "agent_eval.__main__:main"
@@ -21,7 +28,7 @@ include-package-data = false
 packages = ["agent_eval", "agent_eval.adapters"]
 
 [tool.setuptools.package-data]
-agent_eval = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "demo.json", "swarm.json", "order.json"]
+agent_eval = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "demo.json", "swarm.json", "order.json", "team.json"]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]

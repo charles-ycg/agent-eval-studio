@@ -120,11 +120,41 @@ function trialSummary(r) {
   return r.k+t(" 次运行 · 至少通过一次 "," trials · Passed at least once ")+r.any_pass+"/"+r.scenarios+
     t(" · 每次都通过 "," · Passed every trial ")+r.all_pass+"/"+r.scenarios;
 }
+const usageColumns=[
+  ["model_calls","total",t("模型调用","Calls")],
+  ["input_tokens","total",t("输入 tokens","Input tokens")],
+  ["output_tokens","total",t("输出 tokens","Output tokens")],
+  ["duration_ms","p95","P95 ms"],
+  ["cost_usd","total",t("费用 USD","Cost USD")]
+];
+function resources(before,after,total) {
+  const bar=$("spend");
+  bar.replaceChildren();
+  const print=v=>Number.isSafeInteger(v) ? v.toLocaleString("en-US") : String(numericText(v));
+  let partial=false;
+  for (const [key,field,label] of usageColumns) {
+    const a=before?.usage?.[key], b=after?.usage?.[key];
+    if (!a && !b) continue;
+    // Never compare totals over different subsets. Partial counts live in Breakdown.
+    if (b?.n!==total || (before && a?.n!==total)) { partial=true; continue; }
+    const row=node("span","resource",label);
+    if (before) row.append(node("span","before",print(a[field])),"→");
+    row.append(node("b","",print(b[field])));
+    if (before && Number.isSafeInteger(a[field]) && Number.isSafeInteger(b[field])) {
+      const delta=b[field]-a[field];
+      if (delta) row.append(node("small","difference","("+(delta>0?"+":"")+print(delta)+")"));
+    }
+    bar.append(row);
+  }
+  if (partial) bar.append(node("small","",t("用量记录不全，详见分组分析","Partial usage · See breakdown")));
+  bar.hidden=!bar.children.length;
+}
 function breakdown() {
   const host=$("slices");
   const {reports}=experiment;
   const current=reports[variantIndex].breakdown;
   const base=report.summary.baseline_pass==null ? null : reports[referenceIndex].breakdown;
+  resources(base,current,report.summary.total);
   const help=$("sliceHelp");
   host.replaceChildren(help);
   help.hidden=true;
@@ -179,18 +209,22 @@ function breakdown() {
   const usage=current.usage||{};
   const {reliability:r}=current;
   const measured=[];
-  if (r) measured.push(trialSummary(r));
-  if (usage.duration_ms) {
-    const {p50,p95,n}=usage.duration_ms;
-    measured.push("P50 / P95 "+numericText(p50)+" / "+numericText(p95)+" ms (n="+n+")");
+  if (r) measured.push(t("当前组 · ","Current · ")+trialSummary(r));
+  for (const [u,name] of [[base?.usage,t("对照组","Reference")],[usage,t("当前组","Current")]]) {
+    if (!u?.duration_ms) continue;
+    const {p50,p95,n}=u.duration_ms;
+    measured.push(name+" P50 / P95 "+numericText(p50)+" / "+numericText(p95)+" ms (n="+n+")");
   }
-  for (const [key,label] of [["input_tokens",t("输入 tokens","Input tokens")],["output_tokens",t("输出 tokens","Output tokens")],
-      ["model_calls",t("模型调用","Model calls")],["cost_usd",t("费用 USD","Cost (USD)")]]) {
-    if (usage[key]) measured.push(label+" "+numericText(usage[key].total)+" (n="+usage[key].n+")");
+  for (const [key,field,label] of usageColumns) {
+    if (field!=="total") continue;
+    const a=base?.usage?.[key], b=usage[key];
+    if (b?.n===report.summary.total && (!base || a?.n===report.summary.total)) continue;
+    const value=item=>item ? numericText(item.total)+" (n="+item.n+")" : "—";
+    if (a || b) measured.push(label+" · "+(base?t("对照组 ","Reference ")+value(a)+" / "+t("当前组 ","Current "):"")+value(b));
   }
   if (usage.cost_usd?.per_success!=null)
-    measured.push(t("每次成功 USD ","Cost per success (USD) ")+numericText(usage.cost_usd.per_success));
-  if (measured.length) host.append(node("div","usage",node("strong","",t("当前组","Current")),...measured.map(v=>node("span","",v))));
+    measured.push(t("当前组每次成功 USD ","Current cost per success (USD) ")+numericText(usage.cost_usd.per_success));
+  if (measured.length) host.append(node("div","usage",node("strong","",t("用量与稳定性","Usage and reliability")),...measured.map(v=>node("span","",v))));
 }
 
 function choices(label,...keys) {
@@ -221,12 +255,15 @@ function showMode(next) {
   mode=next;
   list();
 }
+function revealCase() {
+  $("detail").querySelector("h2").focus({preventScroll:true});
+  $("work").scrollIntoView({block:"nearest"});
+}
 function openCase(id) {
   if (selected!==id) active=null;
   selected=id;
   showMode("inspect");
-  $("detail").querySelector("h2").focus({preventScroll:true});
-  $("work").scrollIntoView({block:"nearest"});
+  revealCase();
 }
 
 // The engine distinguishes integer and floating point values. Keep their JSON spelling.
@@ -265,14 +302,21 @@ function turnLabel(turn) {
 }
 function answer(title, result) {
   const event=result.events.findLast(e=>e.type==="answer");
-  const card=node("article","answer "+result.status,
+  const plain=eventText(event);
+  const brief=plain && plain.length<=48 && !plain.includes("\n");
+  const card=node("article","answer "+result.status+(brief?" brief":""),
     node("div","line",node("strong","",title),outcome(result)),
-    node("p","",eventText(event) || (event?t("最后一条答复没有文本","Final reply contains no text"):t("未记录答复","No reply recorded"))));
+    node("p","",plain || (event?t("最后一条答复没有文本","Final reply contains no text"):t("未记录答复","No reply recorded"))));
   if (event) {
     const turn=turnLabel(event.turn);
     card.append(node("small","",[event.agent,turn,t("最后一条答复","Final reply")].filter(Boolean).join(" · ")));
   }
-  if (result.complete===false) card.append(tag("unknown",t("采集未完成","Incomplete trace")));
+  if (result.complete===false) {
+    const issue=result.events.find(e=>e.type==="error" && typeof e.data?.model_error==="string");
+    const code=issue?.data.model_error;
+    const description=t("采集未完成","Incomplete trace");
+    card.append(tag("unknown",code ? description+" · "+code : description));
+  }
   return card;
 }
 
@@ -292,8 +336,10 @@ function references(run,rule) {
 function jumpEvent(side,index) {
   if (mode!=="trace") showMode("trace");
   const event=$("trace").children[side].querySelectorAll(".event")[index-1];
-  event.focus({preventScroll:true});
-  event.scrollIntoView({block:"center"});
+  event.open=true;
+  const summary=event.firstElementChild;
+  summary.focus({preventScroll:true});
+  summary.scrollIntoView({block:"center"});
 }
 function bindings(rule,events,ids,side,title) {
   const rows=new Map();
@@ -357,10 +403,9 @@ function trace(title,run) {
     const entry=node("details","event"+(hits.has(i+1)?" "+rule.status:""),
       node("summary","",node("i","",String(i+1)),node("span","dim",node("span","event-side",title+" · "),meta.join(" / ")),
         node("strong","",event.name)));
-    entry.tabIndex=-1;
-    const fields=Object.entries(event.data||{}).map(([k,v])=>
-      k==="text" && typeof v==="string" ? v : k+" = "+JSON.stringify(v));
-    if (fields.length) entry.firstChild.append(node("span","detail",fields.join("  ·  ")));
+    const raw=Object.entries(event.data||{}).map(([k,v])=>k+" = "+JSON.stringify(v));
+    const excerpt=eventText(event) || raw.join("  ·  ");
+    if (excerpt) entry.firstChild.append(node("span","detail",excerpt));
     entry.append(node("pre","",JSON.stringify(event,null,2)));
     track.append(entry);
   });
@@ -390,9 +435,17 @@ function detail(row) {
     go.setAttribute("aria-label",delta<0?t("上一条","Previous case"):t("下一条","Next case"));
     page.append(go);
   }
-  const title=node("h2","",question(c.events)||row.title);
+  const prompt=question(c.events);
+  const longPrompt=prompt.length>135 || prompt.includes("\n");
+  const title=node("h2","",longPrompt ? row.title : prompt||row.title);
   title.tabIndex=-1;
   info.append(node("div","line",meta,page),title);
+  if (longPrompt) {
+    meta.children[1].textContent=row.group;
+    info.className="info expanded-input";
+    info.append(node("details","case-input",node("summary","",t("查看完整输入","View input")),
+      node("p","",prompt)));
+  }
   const panel=$("detail");
   panel.replaceChildren(info);
   const columns=paired?"duo":"solo";
@@ -417,13 +470,23 @@ function detail(row) {
       showMode(mode==="trace"?"inspect":"trace");
       $("detail").querySelector("h2").focus({preventScroll:true});
     },"link"));
-  panel.append(section,node("div",columns+" inspection",...runs.map((r,i)=>evidence(titles[i],r,i))));
+  if (mode==="inspect" && check.where?.type==="answer" && check.kind==="equals" &&
+      check.path==="data.text" && check.evidence.length===1) {
+    const id=check.evidence[0];
+    const link=button("#"+id+" "+c.events[id-1].name,()=>jumpEvent(runs.length-1,id));
+    link.setAttribute("aria-label",titles.at(-1)+" · "+t("证据","Evidence")+" "+link.textContent);
+    panel.append(node("div","verdict",tag(check.status),node("strong","",check.label),
+      node("span","",check.reason),link));
+  } else {
+    panel.append(section,node("div",columns+" inspection",...runs.map((r,i)=>evidence(titles[i],r,i))));
+  }
   if (mode==="trace") {
     const trails=node("div",columns+" trace",...runs.map((r,i)=>trace(titles[i],r)));
     trails.id="trace";
     panel.append(trails);
     return;
   }
+  panel.append(renderReplay(c, id=>jumpEvent(runs.length-1,id), english));
   const count=c.checks.filter(rule=>rule.status==="pass").length;
   panel.append(node("div","line section-title",node("h3","",t("规则检查","Checks")),
     node("small","",t("当前组通过 ","Current passed ")+count+" / "+c.checks.length)));
@@ -445,6 +508,17 @@ function detail(row) {
 }
 
 
+function priority(row) {
+  if (row.candidate.status==="critical") return 0;
+  if (row.change==="regressed") return 1;
+  if (row.change==="fixed") return 2;
+  if (row.change==="inconclusive" || row.candidate.status==="unknown") return 3;
+  return 4;
+}
+function matchesSearch(row,query) {
+  return !query || [row.id,row.title,row.group,question(row.candidate.events)]
+    .some(x=>x?.toLowerCase().includes(query));
+}
 function list() {
   if (!report) return;
   const filter=$("filter").value, group=$("group").value;
@@ -453,8 +527,7 @@ function list() {
   const rows=report.rows.filter(r=>(!group || r.group===group) &&
     (filter==="blocked" ? r.candidate.status!=="pass" :
       filter==="all" || r.change===filter || r.candidate.status===filter) &&
-    (!query || [r.id,r.title,r.group,question(r.candidate.events)]
-      .some(x=>x?.toLowerCase().includes(query))));
+    matchesSearch(r,query)).sort((a,b)=>priority(a)-priority(b));
   $("count").textContent=rows.length+"/"+report.rows.length;
   for (const entry of $("summary").querySelectorAll(".metric"))
     entry.setAttribute("aria-pressed",String(entry.value===filter));
@@ -510,13 +583,19 @@ function list() {
     },"case");
     btn.append(node("strong","",r.title));
     const user=question(r.candidate.events);
-    if (user && user!==r.title && !repeated.has(user)) btn.append(node("span","snippet",user));
+    if (user && user!==r.title && !repeated.has(user)) {
+      const first=user.split("\n",1)[0];
+      const excerpt=first.endsWith(":") && user.length>first.length+1 ? user.slice(first.length+1) : user;
+      btn.append(node("span","snippet",excerpt));
+    }
     btn.setAttribute("aria-pressed",String(selected===r.id));
     host.append(btn);
   }
   if (!host.hidden) {
     const choice=host.children[picker.selectedIndex];
-    host.scrollTop=choice.offsetTop-(host.clientHeight-choice.offsetHeight)/2;
+    if (!picker.selectedIndex) host.scrollTop=0;
+    else if (choice.offsetTop<host.scrollTop || choice.offsetTop+choice.offsetHeight>host.scrollTop+host.clientHeight)
+      host.scrollTop=choice.offsetTop;
   }
   detail(row);
 }
@@ -544,6 +623,7 @@ function caseMatrix(rows,repeated) {
   table.setAttribute("aria-label",t("变化按 "+pair+" 计算","Changes from "+pair));
   variants.forEach((v,i)=>{
     const name=node("code","",v.name);
+    name.title=v.name;
     const fields=[[t("模型","Model"),v.model],[t("提示词","Prompt"),v.prompt],[t("版本","Version"),v.version]].filter(([,value])=>value);
     const config=fields.length ? node("details","",node("summary","",name),
       ...fields.map(([key,value])=>node("small","",key+" · "+value))) : name;
@@ -554,22 +634,32 @@ function caseMatrix(rows,repeated) {
     bar.setAttribute("aria-hidden","true");
     const group=i===referenceIndex?t("对照","Reference"):i===variantIndex?t("当前","Current"):"";
     const scope=rows.length<total?t("全量 ","Overall "):"";
-    head.append(node("th",role(i),config,bar,node("span","",scope+pass+"/"+total+t(" 通过"," passed")),
-      group?node("b","",group):""));
+    const col=node("th",role(i),config,bar,node("span","",scope+pass+"/"+total+t(" 通过"," passed")),
+      group?node("b","",group):"");
+    col.setAttribute("aria-label",[v.name,scope+pass+"/"+total,group].filter(Boolean).join(" · "));
+    head.append(col);
   });
   head.append(node("th","",t("变化","Change")));
   for (const th of head.children) th.scope="col";
   for (const row of rows) {
     const text=question(row.candidate.events);
     const link=button(node("code","",row.id),()=>openCase(row.id));
-    link.append(" · "+row.group,node("span","",repeated.has(text)?row.title:text||row.title));
+    link.append(" · "+row.group,node("span","",repeated.has(text)||text.includes("\n")||text.length>90?row.title:text||row.title));
     if (selected===row.id) link.setAttribute("aria-current","true");
     const label=node("th","",link);
     label.scope="row";
     const tr=node("tr",row.id===selected?"chosen":"",label);
     columns.forEach((column,i)=>{
       const {status,score}=column.get(row.id);
-      tr.append(node("td",role(i),node("span",status,labels[status])," · "+scoreText(score)));
+      const pick=button(node("span",status,labels[status]),()=>{
+        if (i===variantIndex) openCase(row.id);
+        else choosePair(i===referenceIndex?variantIndex:referenceIndex,i,row.id);
+      },"cell-score");
+      pick.append(" · "+scoreText(score));
+      const name=t("排查","Inspect")+" "+row.id+" · "+variants[i].name;
+      pick.title=name;
+      pick.setAttribute("aria-label",name+" · "+labels[status]+" · "+scoreText(score));
+      tr.append(node("td",role(i),pick));
     });
     tr.append(node("td","",tag(row.change)));
     body.append(tr);
@@ -656,12 +746,24 @@ async function pairReport(left,right) {
     ...r,baseline:before.get(r.id),change:diff.rows[i].change
   }))};
 }
-function choosePair(left,right) {
+function choosePair(left,right,caseId) {
   if (left===right) [right,left]=selectedPair;
   syncPair(left,right);
   update(async()=>{
     const view=await pairReport(left,right);
-    return ()=>showPair(left,right,view);
+    return ()=>{
+      if (caseId) {
+        selected=caseId;
+        $("filter").value="all";
+        // A matrix cell can open a version with a different case title.
+        const search=$("search");
+        if (search.value && !matchesSearch(view.rows.find(r=>r.id===caseId),search.value.trim().toLowerCase()))
+          search.value="";
+        mode="inspect";
+      }
+      showPair(left,right,view);
+      if (caseId) revealCase();
+    };
   }, syncPair);
 }
 
@@ -679,7 +781,8 @@ function aggregate(reports) {
   }
   return {schema:"agent-eval.aggregate.v1",runs};
 }
-function prepareDownloads(raw,reports,comparable) {
+function prepareDownloads(raw,reports,comparable,input) {
+  $("exportInput").onclick=()=>download(input,"traces.json");
   const stats=comparable ? aggregate(reports) : null;
   $("exportStats").disabled=!comparable;
   $("exportStats").onclick=()=>{
@@ -690,10 +793,19 @@ function prepareDownloads(raw,reports,comparable) {
   $("export").onclick=()=>download(raw,"experiment.json");
 }
 
-function openReport(raw, text, title, savedName="", comparable=true, sourceKey="") {
+function inputControls(enabled) {
+  for (const id of ["edit","exportInput","store","storeCurrent"]) {
+    $(id).disabled=!enabled;
+    $(id).hidden=!enabled;
+  }
+}
+
+function openReport(raw, text, title, {savedName="", comparable=true, sourceKey="", original}={}) {
   const result=parseReport(raw);
   $("numberNote").hidden=!!JSON.rawJSON;
-  prepareDownloads(raw,result.reports,comparable);
+  const recorded=original!==undefined;
+  if (recorded) title=t("只读报告 · ","Read-only report · ")+title;
+  prepareDownloads(original??raw,result.reports,comparable,text);
   linkLanguage(sourceKey);
   if (!comparable) {
     // Retain each historical verdict, but hide changes that cannot be reproduced.
@@ -714,15 +826,17 @@ function openReport(raw, text, title, savedName="", comparable=true, sourceKey="
   const runs = variants.length===1 ? result.reports : result.reports.slice(1);
   const blocked = runs.filter(run=>!run.summary.gate).length;
   const scope = variants.length>1 ? t("原始门禁","Original gate") : t("门禁","Gate");
-  const failed = runs.length>1 ? scope+" · "+blocked+t(" 组未通过"," failed") : scope+t("未通过"," failed");
+  const failed = runs.length>1 ? scope+" · "+blocked+"/"+runs.length+t(" 组未通过"," variants blocked") : scope+t("未通过"," failed");
   $("gateTip").textContent=variants.length>1 ?
     t("首组为原始基线，其余组全部通过才放行。切换对照组只影响当前视图。",
       "The first variant is the original baseline. All others must pass. Switching the reference only changes this view.") :
     t("全部用例通过即放行。","All cases must pass.");
   if (!comparable) $("gateTip").textContent=t("旧报告无法对照或导出汇总。可逐组查看判定或导出原报告。",
     "Comparison and counts export are unavailable for this older report. Inspect each variant or export the original.");
+  if (recorded) $("gateTip").textContent+=t(" 显示导入文件中的原判定，未重新评分。",
+    " Showing recorded verdicts without rescoring.");
   $("gate").replaceChildren(blocked ? tag("fail",failed) : tag("pass",scope+t("通过"," passed")));
-  const [v] = variants;
+  const [v] = variants; // Model metadata for a single imported run.
   const source = variants.length>1 ? "" :
     [v.name===t("候选版","Candidate")?"":v.name,v.model,v.prompt,v.version].filter(Boolean).join(" / ");
   $("origin").textContent = [title,source].filter(Boolean).join("  /  ");
@@ -734,12 +848,13 @@ function openReport(raw, text, title, savedName="", comparable=true, sourceKey="
   navigate("report");
   $("slices").hidden=true;
   matrix(variants,comparable);
-  const last=variants.length-1;
+  const last=sourceKey==="team" ? variants.findIndex(v=>v.name==="parallel") : variants.length-1;
   const rows=result.reports[last].rows;
   selected=(rows.find(r=>r.change==="regressed") || rows.find(r=>r.candidate.status!=="pass") ||
     rows.find(r=>r.change==="fixed") || rows[0]).id;
   showPair(comparable?0:-1,last,result.reports[last]);
-  for (const id of ["openExports","export","store","storeCurrent"]) $(id).disabled=false;
+  $("openExports").disabled=$("export").disabled=false;
+  inputControls(!recorded);
 }
 
 class InputError extends Error {}
@@ -807,18 +922,25 @@ async function update(load, onError) {
     }
   }
 }
-function score(input, title, savedName="", sourceKey="") {
+function score(input, title, {savedName="",sourceKey="",preview=false}={}) {
   if (experiment) syncPair();
   update(async()=>{
     const text=await input();
     if (!text.trim()) throw new InputError(t("请输入 JSON 评测数据。","Enter JSON evaluation data."));
-    const result=await api(english?"/api/experiment?lang=en":"/api/experiment",text,true);
-    return ()=>openReport(result,text,title,savedName,true,sourceKey);
+    const lang=english?"?lang=en":"";
+    if (preview) {
+      const response=await fetchResponse("/api/preview"+lang,text);
+      const result=await response.text();
+      const recorded=response.headers.get("X-Agent-Eval-View")==="report";
+      return ()=>openReport(result,recorded?null:text,title,{sourceKey,original:recorded?text:undefined});
+    }
+    const result=await api("/api/experiment"+lang,text,true);
+    return ()=>openReport(result,text,title,{savedName,sourceKey});
   });
 }
 function demo(name,title) {
   const suffix=english && name==="handoff"?"?lang=en":"";
-  score(()=>api("/"+name+".json"+suffix,undefined,true),title,"",name);
+  score(()=>api("/"+name+".json"+suffix,undefined,true),title,{sourceKey:name,preview:name==="input"});
 }
 function actions(...buttons) {
   return node("div","tools",...buttons);
@@ -827,152 +949,6 @@ function button(label,click,cls="") {
   const btn=node("button",cls,label);
   btn.onclick=click;
   return btn;
-}
-function when(iso) {
-  const date=new Date(iso);
-  return isNaN(date) ? iso : date.toLocaleString(t("zh-CN","en-GB"),{hour12:false});
-}
-function action(title,context,field,value,confirm,submit) {
-  const input=$("nameInput");
-  $("warning").hidden=true;
-  $("actionTitle").textContent=title;
-  $("context").textContent=context;
-  $("nameField").hidden=!field;
-  $("nameLabel").textContent=field;
-  input.disabled=!field;
-  input.value=Array.from(value).slice(0,128).join("");
-  input.setAttribute("aria-invalid","false");
-  input.oninput=()=>{
-    input.setAttribute("aria-invalid","false");
-    $("warning").hidden=true;
-  };
-  $("accept").textContent=confirm;
-  $("accept").className=field?"primary":"danger";
-  $("actionForm").onsubmit=async e=>{
-    e.preventDefault();
-    if ($("accept").disabled) return;
-    const name=input.value.trim();
-    if (field && (!name || Array.from(name).length>128)) {
-      input.setAttribute("aria-invalid","true");
-      showError(Error(t("名称须为 1 至 128 个字符。","Enter a name of 1 to 128 characters.")));
-      input.focus();
-      return;
-    }
-    $("warning").hidden=true;
-    input.readOnly=true;
-    $("accept").disabled=true;
-    $("cancelAction").disabled=true;
-    try {
-      const target=await submit(name);
-      $("action").close();
-      navigate(target);
-    } catch (error) {showError(error);}
-    finally {
-      input.readOnly=false;
-      $("accept").disabled=false;
-      $("cancelAction").disabled=false;
-    }
-  };
-  $("action").showModal();
-  if(field) input.select();
-}
-function store() {
-  const input=dataset, source=experiment;
-  action(t("保存数据集","Save dataset"),sourceName+t(" · 同名新增版本"," · Reuse a name to add a version"),
-    t("数据集名称","Dataset name"),datasetName,t("保存","Save"),async name=>{
-    await api("/api/datasets",'{"name":'+JSON.stringify(name)+',"data":'+input+'}');
-    if (experiment===source) datasetName=name;
-    return "datasets";
-  });
-}
-function startTask(id,title,defaultName) {
-  action(t("发起评测任务","Start evaluation"),t("数据集 · ","Dataset · ")+title,
-    t("任务名称","Run name"),defaultName,t("开始评测","Start"),async name=>{
-    await api("/api/tasks",{name,dataset_id:id,lang:english?"en":"zh"});
-    return "tasks";
-  });
-}
-function showDatasets(items) {
-  const host=$("sets");
-  host.replaceChildren();
-  if (!items.length) host.append(node("p","blank",t("暂无数据集","No datasets yet")));
-  for (const item of items) {
-    const path="/api/datasets/"+item.id;
-    const title=item.name+" · v"+item.revision;
-    const load=()=>api(path+"/input",undefined,true);
-    const info=node("div","",node("h3","",item.name," ",tag("base","v"+item.revision)),
-                    node("small","",when(item.created_at)+" · #"+item.id));
-    host.append(node("article","record",info,actions(
-      button(t("预览评分","Preview scores"),()=>score(load,title,item.name)),
-      button(t("下载输入","Download input"),async()=>{
-        try {download(await load(),"dataset-"+item.id+".json");}
-        catch(e){showError(e);}
-      }),
-      button(t("发起任务","Start run"),()=>startTask(item.id,title,item.name),"primary")
-    )));
-  }
-}
-
-async function taskView(task) {
-  const [response,text] = await Promise.all([
-    fetchResponse("/api/tasks/"+task.id+"/result"),
-    api("/api/datasets/"+task.dataset_id+"/input",undefined,true)
-  ]);
-  const result=await response.text();
-  const comparable=response.headers.get("X-Comparison")!=="unavailable";
-  const source=task.dataset_name+" · v"+task.revision;
-  const title=task.name===task.dataset_name || task.name===source ? source : task.name+" · "+source;
-  return ()=>openReport(result,text,t("历史报告 #","Run #")+task.id+" · "+title,task.dataset_name,comparable);
-}
-function showTasks(items) {
-  const host=$("history");
-  const focused=document.activeElement;
-  const focusedRow=focused?.parentElement?.id;
-  const states=english ?
-    {queued:"Queued",running:"Running",failed:"Failed",cancelled:"Cancelled",completed:"Report ready"} :
-    {queued:"排队中",running:"运行中",failed:"执行失败",cancelled:"已取消",completed:"报告已生成"};
-  host.replaceChildren();
-  if (!items.length) host.append(node("p","blank",t("暂无任务","No runs yet")));
-  let pending=false;
-  for (const task of items) {
-    const info=node("div","",node("h3","",task.name," ",tag(task.status,states[task.status])),
-      node("small","","#"+task.id+" · "+when(task.created_at)+" · "+task.dataset_name+" v"+task.revision));
-    if (task.error) info.append(node("p","bad",task.error));
-    const controls=actions();
-    controls.id="task-actions-"+task.id;
-    const path="/api/tasks/"+task.id;
-    if (["queued","running"].includes(task.status)) {
-      pending=true;
-      controls.append(button(t("取消任务","Cancel run"),async()=>{
-        const seq=request;
-        try {
-          await api(path+"/cancel",{});
-          if (page==="tasks" && seq===request) navigate("tasks");
-        } catch(e) {
-          if (page==="tasks" && seq===request) showError(e);
-        }
-      }));
-    } else {
-      if(task.status==="completed") {
-        controls.append(button(t("查看报告","View report"),()=>update(()=>taskView(task)),"primary"));
-      }
-      controls.append(
-        button(t("重新评测","Rerun"),()=>startTask(task.dataset_id,task.dataset_name+" · v"+task.revision,task.name)),
-        button(t("删除","Delete"),()=>action(t("删除任务记录","Delete run"),
-          t("确认删除 #"+task.id+"「"+task.name+"」和对应报告？数据集将保留。",
-            "Delete run #"+task.id+" “"+task.name+"” and its report? The dataset will be kept."),
-          "","",t("确认删除","Delete"),async()=>{
-            await api(path+"/delete",{});
-            return "tasks";
-          }),"bad"));
-    }
-    host.append(node("article","record",info,controls));
-    if (controls.id===focusedRow) {
-      const button=[...controls.children].find(btn=>btn.textContent===focused.textContent);
-      (button || controls.children[0]).focus({preventScroll:true});
-    }
-  }
-  if (pending && page==="tasks") timer=setTimeout(()=>navigate("tasks"),1500);
 }
 function navigate(view) {
   clearTimeout(timer);
@@ -997,6 +973,7 @@ function navigate(view) {
   });
 }
 const examples={
+  team:["单体与团队 · Qwen3","Single vs. team · Qwen3"],
   handoff:["并行取件 · 回执核对","Parallel pickups"],
   demo:["协作示例 · 合成轨迹","Collaboration · Synthetic traces"],
   swarm:["LangGraph Swarm · 已采集轨迹","LangGraph Swarm · Replay"],
@@ -1007,11 +984,11 @@ const examples={
 function initial() {
   const chosen=params.get("example");
   if (Object.hasOwn(examples,chosen)) return $(chosen).onclick();
-  if (params.get("input")==="1") return demo("input",t("命令行输入 · 启动快照","CLI input · Startup snapshot"));
+  if (params.get("input")==="1") return demo("input",t("命令行快照","CLI snapshot"));
   update(async()=>{
     const tasks=await api("/api/tasks");
     const last=tasks.filter(t=>t.status==="completed").sort((a,b)=>b.id-a.id)[0];
-    return last ? taskView(last) : ()=>$("handoff").click();
+    return last ? taskView(last) : ()=>$("team").click();
   });
 }
 
@@ -1061,7 +1038,7 @@ $("file").onchange=e=>{
     const bytes=await file.arrayBuffer();
     try {return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
     catch {throw Error(t("文件编码无效，请选择 UTF-8 JSON 文件。","Choose a UTF-8 JSON file."));}
-  },file.name);
+  },file.name,{preview:true});
 };
 $("edit").onclick=()=>{
   // Pause page loads and history polling while the editor owns the view.
@@ -1086,6 +1063,6 @@ $("close").onclick=$("editor").oncancel=()=>{
 $("save").onclick=()=>download($("source").value,"traces.json");
 $("run").onclick=()=>{
   $("invalid").hidden=true;
-  score(()=>$("source").value,t("本地编辑","Local edit"),datasetName);
+  score(()=>$("source").value,t("本地编辑","Local edit"),{savedName:datasetName});
 };
 initial();

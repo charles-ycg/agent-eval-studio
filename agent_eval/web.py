@@ -9,22 +9,32 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .examples import load_example
-from .inputs import compact_json, loads
-from .reporting import InputError, comparable_history, compare_outcomes, experiment, prepare, report
+from .inputs import InputError, compact_json, loads
+from .reporting import comparable_history, compare_outcomes, experiment, is_report, prepare, report
+from .review import compare_tasks, review, task_runs
+from .selectors import text
 from .store import MAX_BYTES, DatasetTooLarge, Store
 
 ROOT = Path(__file__).parent
+_COMPARE_TASKS = ("/api/compare-tasks", "/api/compare-tasks?lang=en")
+
+
+def _recorded(data):
+    return is_report(data) or (isinstance(data, dict) and data.get("schema") == "agent-eval.aggregate.v1"
+                               and not {"candidate", "variants"}.intersection(data))
 
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Avoid logging paths and user-supplied content.
 
-    def _send(self, data, mime="application/json", code=200, *, comparable=True):
+    def _send(self, data, mime="application/json", code=200, *, comparable=True, recorded=False):
         self.send_response(code)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if recorded:
+            self.send_header("X-Agent-Eval-View", "report")
         if not comparable:
             self.send_header("X-Comparison", "unavailable")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -53,6 +63,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         files = {"/": ("ui/index.html", "text/html"),
                  "/logo.svg": ("ui/logo.svg", "image/svg+xml"),
+                 "/history.js": ("ui/history.js", "text/javascript"),
+                 "/replay.js": ("ui/replay.js", "text/javascript"),
+                 "/replay.css": ("ui/replay.css", "text/css"),
+                 "/team.json": ("team.json", "application/json"),
                  "/app.js": ("ui/app.js", "text/javascript"),
                  "/style.css": ("ui/style.css", "text/css"),
                  "/order.json": ("order.json", "application/json"),
@@ -75,8 +89,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error("Send a nonempty JSON request body.")
             if size > MAX_BYTES:
                 return self._error("Input exceeds 2 MiB. Use score or compare.", 413)
-            data = loads(self.rfile.read(size))
+            data = loads(self.rfile.read(size), lang="en" if self.path.endswith("?lang=en") else "zh")
         except (ValueError, RecursionError, OverflowError) as exc:
+            if self.path in _COMPARE_TASKS:
+                return self._error("Send valid JSON with baseline and candidate." if self.path.endswith("?lang=en")
+                                   else "请提供包含 baseline 和 candidate 的有效 JSON。")
             return self._error(exc)
         self._api("POST", data)
 
@@ -84,8 +101,21 @@ class Handler(BaseHTTPRequestHandler):
         self._send(json.dumps({"error": str(exc)[:240]}).encode(), code=code)
 
     def _api(self, method, data):
+        lang = "en" if self.path.endswith("?lang=en") else "zh"
         try:
-            result = self._route(method, data)
+            if method == "POST" and self.path in ("/api/preview", "/api/preview?lang=en"):
+                recorded = _recorded(data)
+                view = review(data, lang=lang) if recorded else experiment(data, lang=lang)
+                return self._send(compact_json(view).encode(), recorded=recorded)
+            if method == "POST" and self.path in _COMPARE_TASKS:
+                view = self._compare_tasks(data, lang)
+                return self._send(compact_json(view).encode(), recorded=True)
+            variants = re.fullmatch(r"/api/tasks/([0-9]{1,19})/variants(?:\?lang=en)?", self.path)
+            if method == "GET" and variants:
+                runs = self._task_runs(int(variants[1]), lang)
+                choices = [{"name": name, "summary": config["summary"]} for name, (config, _, _) in runs.items()]
+                return self._send(compact_json(choices).encode())
+            result = self._route(method, data, lang)
             comparable = not self.path.endswith("/result") or comparable_history(result["reports"])
             editable = self.path.endswith("/input")
             payload = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2 if editable else None).encode()
@@ -94,20 +124,52 @@ class Handler(BaseHTTPRequestHandler):
                 payload = compact_json(result).encode()
             self._send(payload, comparable=comparable)
         except KeyError:
-            self._error("未找到该记录", 404)
+            self._error("Record not found. Refresh the list." if lang == "en" else "未找到该记录，请刷新列表。", 404)
         except DatasetTooLarge as exc:
             self._error(exc, 413)
         except (ValueError, RecursionError, OverflowError, TypeError) as exc:
             self._error(exc)
 
-    def _route(self, method, data):
+    def _task_runs(self, key, lang):
+        try:
+            task = self.server.store.task(key)
+            if task["status"] == "completed":
+                return task_runs(task["result"])
+        except (KeyError, ValueError, TypeError, RecursionError, OverflowError) as exc:
+            if isinstance(exc, KeyError) and exc.args == (key,):
+                raise
+            raise InputError("Choose a task with a full report including lineage. "
+                             "Rerun older inputs before comparing." if lang == "en" else
+                             "请选择含完整事件关联的任务。旧版任务请用原始输入重新评测后对照。") from None
+        raise InputError("Select a completed task." if lang == "en" else "请选择已完成的任务。")
+
+    def _compare_tasks(self, data, lang):
+        if (not isinstance(data, dict) or data.keys() != {"baseline", "candidate"}
+                or any(not isinstance(ref, dict) or ref.keys() != {"task_id", "variant"}
+                       or type(ref["task_id"]) is not int or not 0 < ref["task_id"] < 2**63
+                       or not text(ref["variant"]) for ref in data.values())
+                or data["baseline"]["task_id"] == data["candidate"]["task_id"]):
+            raise InputError("Choose two different tasks. Provide task_id and variant for baseline and candidate."
+                             if lang == "en" else "请选择两个不同的任务，分别提供 baseline 和 candidate 的 task_id 和 variant。")
+        selected = []
+        for ref in (data["baseline"], data["candidate"]):
+            key, name = ref["task_id"], ref["variant"]
+            runs = self._task_runs(key, lang)
+            if name not in runs:
+                raise InputError("Refresh and select a variant from each task." if lang == "en"
+                                 else "请刷新列表，并从各自任务中选择已有配置。")
+            config, cases, outcomes = runs[name]
+            selected.append(({**config, "name": f"#{key} · {name}"}, cases, outcomes))
+        return compare_tasks(*selected, lang=lang)
+
+    def _route(self, method, data, lang):
         if method == "POST":
-            if self.path == "/api/evaluate":
-                return report(data)
+            if self.path in ("/api/evaluate", "/api/evaluate?lang=en"):
+                return report(data, lang=lang)
             if self.path in ("/api/experiment", "/api/experiment?lang=en"):
-                return experiment(data, lang="en" if self.path.endswith("?lang=en") else "zh")
+                return experiment(data, lang=lang)
             if not isinstance(data, dict):
-                raise ValueError("请求须为对象")
+                raise ValueError("Send a JSON object." if lang == "en" else "请求须为对象")
             if self.path == "/api/compare":
                 return compare_outcomes(data.get("baseline"), data.get("candidate"))
         route = re.fullmatch(r"/api/(datasets|tasks)(?:/([0-9]{1,19})(?:/(cancel|delete|input|result))?)?", self.path)
@@ -150,7 +212,11 @@ def serve(port, db=None, *, path=None, lang="zh"):
         if len(raw) > MAX_BYTES:
             raise InputError("Input exceeds 2 MiB. Use score or compare." if lang == "en"
                              else "输入超过 2 MiB，请使用 score 或 compare")
-        prepare(loads(raw), lang=lang)
+        data = loads(raw, lang=lang)
+        if _recorded(data):
+            review(data, lang=lang)
+        else:
+            prepare(data, lang=lang)
         query["input"] = "1"
     if lang == "en":
         query["lang"] = lang

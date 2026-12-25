@@ -34,13 +34,16 @@ class WorkbenchTests(unittest.TestCase):
         self.server.store = Store(":memory:", experiment)
         self.addCleanup(self.server.store.close)
 
-    def request(self, path, payload=None, headers=None):
+    def request(self, path, payload=None, headers=None, *, view=False):
         with_connection = HTTPConnection(*self.server.server_address, timeout=4)
         try:
             with_connection.request("GET" if payload is None else "POST", path, body=payload,
                                     headers={"Content-Type": "application/json", **(headers or {})})
             res = with_connection.getresponse()
-            return res.status, res.read()
+            data = res.read()
+            if view:
+                return res.status, data, res.getheader("X-Agent-Eval-View")
+            return res.status, data
         finally:
             with_connection.close()
 
@@ -62,6 +65,37 @@ class WorkbenchTests(unittest.TestCase):
             self.assertEqual(self.request("/input.json", headers={"Host": "example.org"})[0], 404)
             self.assertEqual(self.api("datasets"), [])
             self.assertEqual(self.api("tasks"), [])
+
+    def test_import_scored_report_keeps_original_verdict_without_rescoring_or_saving(self):
+        raw = json.dumps(paired_runs())
+        path = "/api/preview?lang=en"
+        status, body, kind = self.request(path, raw, view=True)
+        self.assertEqual((status, kind), (200, None))
+        matrix = json.loads(body)
+        self.assertEqual(matrix, experiment(paired_runs(), lang="en"))
+        with patch("agent_eval.web.experiment", side_effect=AssertionError("rescored report")):
+            for document in (matrix, matrix["reports"][1]):
+                status, body, kind = self.request(path, json.dumps(document), view=True)
+                self.assertEqual((status, kind), (200, "report"))
+                self.assertEqual(json.loads(body)["reports"], matrix["reports"])
+            matrix["variants"][0]["summary"]["total"] += 1
+            for invalid in (matrix, {"schema": "agent-eval.aggregate.v1", "groups": []}):
+                status, body = self.request(path, json.dumps(invalid))
+                self.assertEqual(status, 400)
+                self.assertIn("full", json.loads(body)["error"])
+        self.assertEqual(self.api("datasets"), [])
+        self.assertEqual(self.api("tasks"), [])
+
+    def test_startup_accepts_read_only_report(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "experiment.json"
+            raw = json.dumps(experiment(paired_runs()), indent=2).encode()
+            path.write_bytes(raw)
+            with (patch.object(ThreadingHTTPServer, "serve_forever", autospec=True) as run,
+                  patch("agent_eval.web.prepare", side_effect=AssertionError("parsed as input")),
+                  redirect_stdout(StringIO())):
+                self.assertEqual(main(["serve", str(path), "--db", ":memory:", "--port", "0"]), 0)
+            self.assertEqual(run.call_args.args[0].startup_input, raw)
 
     def test_bind_to_loopback_unless_container_explicitly_enabled(self):
         for setting, host in [("", "127.0.0.1"), ("0", "127.0.0.1"), ("1", "0.0.0.0")]:
@@ -94,7 +128,8 @@ class WorkbenchTests(unittest.TestCase):
             status, report = self.request("/api/evaluate", data)
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(report)["summary"]["total"], n)
-        for path in ("/", "/?example=handoff", "/app.js", "/style.css", "/logo.svg"):
+        for path in ("/", "/?example=handoff", "/app.js", "/history.js", "/style.css",
+                     "/replay.js", "/replay.css", "/logo.svg"):
             self.assertEqual(self.request(path)[0], 200)
 
     def api(self, path, payload=None, expected=200):
@@ -185,6 +220,88 @@ class WorkbenchTests(unittest.TestCase):
                         {"baseline": old, "candidate": old + new}, paired_runs()):
             self.api("compare", payload, expected=400)
 
+    def test_history_comparison_uses_selected_candidates_in_both_directions(self):
+        good, bad = paired_runs().values()
+        tasks, refs = [], []
+        for model, base, selected in (("old", good, bad), ("new", bad, good)):
+            data = {"variants": [{"name": "original", "cases": base},
+                                 {"name": "pick", "model": model, "prompt": "p", "version": "v1",
+                                  "cases": selected}]}
+            dataset = self.api("datasets", {"name": "orders", "data": data})
+            key = self.api("tasks", {"name": "orders", "dataset_id": dataset["id"]})["id"]
+            tasks.append(self.completed_task(f"tasks/{key}"))
+            refs.append({"task_id": key, "variant": "pick"})
+        before = self.server.store.db.total_changes
+        with (patch("agent_eval.reporting.score_validated", side_effect=AssertionError),
+              patch("agent_eval.rules._check", side_effect=AssertionError)):
+            for i, change in enumerate(("fixed", "regressed")):
+                left, right = tasks[i], tasks[1-i]
+                choices = self.api(f"tasks/{left['id']}/variants?lang=en")
+                self.assertEqual(choices, [{"name": v["name"], "summary": v["summary"]}
+                                           for v in left["result"]["variants"]])
+                body = {"baseline": refs[i], "candidate": refs[1-i]}
+                status, raw, kind = self.request("/api/compare-tasks?lang=en", json.dumps(body), view=True)
+                self.assertEqual((status, kind), (200, "report"))
+                pair = json.loads(raw)
+                self.assertEqual(self.api("preview", pair), pair)
+                base, current = pair["reports"]
+                self.assertEqual(base["rows"][0]["change"], "single")
+                self.assertIsNone(base["summary"]["baseline_pass"])
+                self.assertEqual(current["rows"][0]["change"], change)
+                self.assertEqual(current["summary"][change], 1)
+                for variant, task, side in zip(pair["variants"], (left, right), ("baseline", "candidate")):
+                    source = task["result"]
+                    self.assertEqual(variant["name"], f"#{task['id']} · pick")
+                    for field in ("model", "prompt", "version"):
+                        self.assertEqual(variant[field], source["variants"][1][field])
+                    self.assertEqual(current["rows"][0][side], source["reports"][1]["rows"][0]["candidate"])
+        self.assertEqual(self.server.store.db.total_changes, before)
+        self.assertEqual([self.api(f"tasks/{t['id']}") for t in tasks], tasks)
+
+    def test_task_selection_is_strict_and_separate_from_compact_outcomes(self):
+        ref = {"task_id": 1, "variant": "pick"}
+        body = {"baseline": ref, "candidate": {**ref, "task_id": 2}}
+        self.api("tasks/1/variants", expected=404)
+        self.api("compare-tasks", body, expected=404)
+        self.api("compare", body, expected=400)
+        error = self.api("compare-tasks?lang=en", {"PRIVATE": float("nan")}, expected=400)["error"]
+        self.assertIn("valid JSON", error)
+        self.assertNotIn("PRIVATE", error)
+        rows = [{"id": "a", "status": "pass", "complete": True}]
+        for invalid in ([], {}, {"baseline": rows, "candidate": rows}, {**body, "trace": []},
+                        {**body, "candidate": {**ref, "variant": "other"}},
+                        {**body, "baseline": {**ref, "extra": 1}}, {**body, "baseline": {"task_id": 1}}):
+            self.api("compare-tasks", invalid, expected=400)
+        for key in (True, 1.0, "1", 0, -1, 2**63):
+            self.api("compare-tasks", {**body, "baseline": {**ref, "task_id": key}}, expected=400)
+        with patch.object(self.server.store, "task", return_value={"status": "completed",
+                                                                  "result": experiment(paired_runs())}):
+            error = self.api("compare-tasks?lang=en", body, expected=400)["error"]
+            self.assertIn("variant", error)
+            self.assertNotIn("pick", error)
+
+    def test_task_comparison_rejects_unfinished_legacy_and_inconsistent_results(self):
+        matrix = experiment(paired_runs(), lang="en")
+        body = {"baseline": {"task_id": 1, "variant": "Candidate"},
+                "candidate": {"task_id": 2, "variant": "Candidate"}}
+        for state in ("queued", "running", "cancelled", "failed", "completed"):
+            if state == "completed":
+                del matrix["reports"][0]["rows"][0]["candidate"]["lineage"]
+            with patch.object(self.server.store, "task", return_value={"status": state, "result": matrix}):
+                hint = "lineage" if state == "completed" else "completed"
+                self.assertIn(hint, self.api("tasks/1/variants?lang=en", expected=400)["error"])
+                self.api("compare-tasks", body, expected=400)
+        changed = paired_runs()
+        for group in changed.values():
+            group[0]["events"][0]["data"]["text"] = "PRIVATE_REQUEST"
+        for suffix, hint in (("", "用户输入"), ("?lang=en", "user inputs")):
+            results = [{"status": "completed", "result": experiment(data, lang="en")}
+                       for data in (paired_runs(), changed)]
+            with patch.object(self.server.store, "task", side_effect=results):
+                error = self.api("compare-tasks" + suffix, body, expected=400)["error"]
+                self.assertIn(hint, error)
+                self.assertNotIn("PRIVATE_REQUEST", error)
+
     def test_english_handoff_includes_local_evidence(self):
         status, data = self.request("/handoff.json?lang=en")
         self.assertEqual(status, 200)
@@ -210,7 +327,7 @@ class WorkbenchTests(unittest.TestCase):
             self.assertEqual(self.api(path + "/result"), expected)
 
     def test_matrix_examples_run_from_the_workbench(self):
-        for path, expected in [("/handoff.json", [4, 2]), ("/swarm.json", [4, 4, 4, 4, 4, 4, 6, 7]),
+        for path, expected in [("/team.json", [2, 3, 2, 2, 3, 3]), ("/handoff.json", [4, 2]), ("/swarm.json", [4, 4, 4, 4, 4, 4, 6, 7]),
                                ("/order.json", [9, 4, 12, 13]), ("/retry.json", [2, 2, 2, 3])]:
             with self.subTest(path=path):
                 status, data = self.request(path)

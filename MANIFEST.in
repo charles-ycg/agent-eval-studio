@@ -4,16 +4,21 @@ include .gitignore .env.example .dockerignore Dockerfile compose.yaml
 recursive-include .github *.md *.yml
 recursive-include docs *.md *.jpg *.svg *.gif
 include tests/*.py tests/*.cjs
-include scripts/quality.py scripts/package.py
+include scripts/quality.py scripts/package.py scripts/build_docs.py scripts/demo.py scripts/pre-push
+include docs/requirements-site.txt
 
 # List public fixtures explicitly. Keep local traces, downloads and virtual environments out.
-include examples/*.py examples/*.md examples/messages.json
+include examples/*.py examples/*.md examples/messages.json examples/prompts.json examples/recorded.json
+include examples/team-api-qwen25.json examples/team-api-qwen3.json
 include benchmarks/*/*.py benchmarks/*/*.md
+include benchmarks/handoff_effect/study.json
+include benchmarks/public_tasks/results.json benchmarks/public_tasks/study.json
 include benchmarks/performance/measured.json benchmarks/tau2/results.json
 include benchmarks/tool_handoff/cases.json benchmarks/tool_handoff/studio_checks.json
 include benchmarks/tool_handoff/external.json benchmarks/tool_handoff/requirements-*.txt
 include integrations/*/*.py integrations/*/*.md
 include integrations/langgraph/parallel/*.py integrations/langgraph/parallel/README.md
+include integrations/autogen/sample.json integrations/autogen/requirements.txt integrations/crewai/sample.json
 include integrations/langgraph/parallel/sample.json integrations/openai_agents/sample.json
 include integrations/swarm/models.sha256 integrations/swarm/requirements.txt
 include integrations/spring-ai/.gitignore integrations/spring-ai/pom.xml integrations/spring-ai/sample.json

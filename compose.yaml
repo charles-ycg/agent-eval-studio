@@ -17,7 +17,7 @@ services:
     healthcheck:
       test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${STUDIO_PORT:-8765}/', timeout=2).close()"]
       interval: 10s
-      timeout: 3s
+      timeout: 10s
       retries: 3
       start_period: 3s
 volumes:

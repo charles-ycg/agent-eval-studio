@@ -92,4 +92,3 @@ class TelecomTests(unittest.TestCase):
             archive.write_text("{}")
             with self.assertRaisesRegex(ValueError, "differs"):
                 load(archive)
-

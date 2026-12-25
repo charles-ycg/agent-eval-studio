@@ -6,8 +6,6 @@ from operator import add, itemgetter
 from threading import Event
 from typing import Annotated, TypedDict
 
-from langgraph.graph import END, START, StateGraph
-
 from agent_eval import experiment
 from agent_eval.handoff import ANSWER, AUDIT, CHECKS as HANDOFF_CHECKS, ORDERS, RECEIPT, REQUEST
 
@@ -26,7 +24,7 @@ CHECKS = [
     dict(PICKUP_RULES["reply"], id="single_reply", label="Send exactly one reply"),
     dict(id="speaker", label="The dispatcher sends the reply", kind="equals",
          owner="Dispatcher", where=ANSWER, path="agent", value="Dispatcher"),
-    dict(PICKUP_RULES["summary"], id="reply", label="Confirm both pickups",
+    dict(PICKUP_RULES["summary"], id="reply", where=ANSWER, label="Confirm both pickups",
          value="Both pickups scheduled."),
     dict(PICKUP_RULES["final"], label="Read the ledger after the reply", then=BOOKINGS),
     dict(PICKUP_RULES["snapshot"], label="Capture exactly one ledger snapshot", where=BOOKINGS),
@@ -44,6 +42,8 @@ class State(TypedDict):
 
 
 def run(mode):
+    from langgraph.graph import END, START, StateGraph
+
     ledger = []
     first_started, second_ready = Event(), Event()
     arrival = count(1)

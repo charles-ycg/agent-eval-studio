@@ -2,25 +2,33 @@
 import json
 from collections import Counter
 
-from .inputs import equal
+from .inputs import InputError, equal
 from .selectors import MISSING, exclusive, fixed, matches, nonempty, path, read, selector, text
 
 
-def validate_chain(rule):
+def validate_chain(rule, *, lang="zh"):
     steps = rule.get("steps")
     fields = rule.get("same_fields", [])
     name = rule["id"]
     if not path(rule.get("key")) or not isinstance(steps, list) or len(steps) < 2:
+        if lang == "en":
+            raise InputError("A chain check needs a valid key path and at least two steps.")
         raise ValueError(f"{name} 需要关联字段 key 和至少两个步骤")
     if not isinstance(fields, list) or not all(map(path, fields)) or len(set(fields)) != len(fields):
+        if lang == "en":
+            raise InputError("same_fields must be an array of unique field paths.")
         raise ValueError(f"{name} 的 same_fields 须为不重复的字段路径数组")
     seen = set()
     for step in steps:
         if (not isinstance(step, dict) or step.keys() - {"where", "expect"}
                 or not selector(step.get("where")) or "expect" in step and not selector(step["expect"])):
+            if lang == "en":
+                raise InputError("Each chain step needs a where selector and may include an expect selector.")
             raise ValueError(f"{name} 每步须有 where，可附加 expect")
         signature = json.dumps(step["where"], sort_keys=True)
         if signature in seen:
+            if lang == "en":
+                raise InputError("Use a different where selector for each chain step.")
             raise ValueError(f"{name} 各步骤须用不同的 where")
         seen.add(signature)
 
@@ -101,12 +109,26 @@ def _ordered_counts(rows, width, field_count):
     return not any(waiting.values()) and not any(keyed.values())
 
 
-def _can_complete(rows, steps, fields, ambiguous):
+def _can_complete(rows, steps, fields, ambiguous, *, has_chain):
     """Replay possible group assignments in order, keeping a key bound once seen."""
-    if not rows:
-        return True
     width = len(steps)
-    if not ambiguous:
+    optional_only = all(optional for _, _, _, optional in rows)
+    if optional_only:
+        if has_chain:
+            return True
+        # One ordered subsequence suffices. With known keys and fields, scan each group once.
+        progress = Counter()
+        for ident, options, observed, _ in rows:
+            if ident is None or len(observed) < len(fields):
+                break
+            group = ident, _signature(observed)
+            if progress[group] in options:
+                progress[group] += 1
+                if progress[group] == width:
+                    return True
+        else:
+            return False
+    elif not ambiguous:
         ordered = _ordered_counts(rows, width, len(fields))
         if ordered is not None:
             return ordered
@@ -120,7 +142,9 @@ def _can_complete(rows, steps, fields, ambiguous):
         if optional:
             remaining -= 1
             yield True
-        if ident in owners:
+        if optional_only and groups:
+            targets = (0,)
+        elif ident in owners:
             targets = (owners[ident],)
         elif options == {0}:
             targets = (len(groups),)
@@ -159,7 +183,7 @@ def _can_complete(rows, steps, fields, ambiguous):
             stack.pop()
         elif len(stack) < len(rows):
             stack.append(choices(rows[len(stack)]))
-        elif all(index == width for index, _, _ in groups):
+        elif groups and all(index == width for index, _, _ in groups):
             return True
     return False
 
@@ -274,7 +298,7 @@ def check_chain(events, rule, complete, *, en=False):
             return False, reason, sorted([n, *(known[i] for i in options)])
 
     if complete and possible:
-        needed = max(len(chains), max(certain))
+        needed = max(1, len(chains), max(certain))
         for i, count in enumerate(certain):
             upper = count + ambiguous[i]
             if upper < needed:
@@ -283,8 +307,12 @@ def check_chain(events, rule, complete, *, en=False):
                 return False, reason, sorted(set(evidence + gaps))
 
     if complete:
+        if not chains and not pending:
+            return False, "No matching handoff steps found" if en else "未找到约定的交接步骤", sorted(set(gaps))
+        has_chain = False
         for ident, known in chains.items():
             if len(known) == len(steps):
+                has_chain = True
                 continue
             for i in range(len(steps)):
                 if i not in known and (ident, i) not in possible and (None, i) not in possible:
@@ -296,7 +324,7 @@ def check_chain(events, rule, complete, *, en=False):
         if pending:
             refs = sorted(n for n, row in pending.items() if len(chains.get(row[0], ())) < len(steps))
             feasible = not bad_prefix and _can_complete([pending[n] for n in refs], steps, fields,
-                                                        any(ambiguous) or fixed_key is not None)
+                                                        any(ambiguous) or fixed_key is not None, has_chain=has_chain)
             if feasible is None:
                 reason = ("Too many possible assignments to verify within the search limit" if en
                           else "可能的配对过多，达到搜索上限，无法确认是否存在合法配对")
@@ -308,8 +336,6 @@ def check_chain(events, rule, complete, *, en=False):
     if gaps or not complete:
         reason = "Incomplete trace, correlation key or step data" if en else "轨迹、关联字段或步骤信息不足"
         return None, reason, sorted(set(gaps)) or evidence
-    if not chains:
-        return False, "No matching handoff steps found" if en else "未找到约定的交接步骤", []
     reason = (f"All {len(steps)} steps completed in order per handoff (n={len(chains)})" if en
               else f"{len(chains)} 组交接均按顺序完成，每组 {len(steps)} 步")
     return True, reason, evidence

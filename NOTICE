@@ -1,16 +1,28 @@
 Agent Eval Studio
 Copyright (c) 2026 Agent Eval Studio contributors
 
-The project's code, original artwork, documentation and synthetic fixtures
-are available under the MIT license in LICENSE.
+LICENSE covers the project's own code, documentation, synthetic fixtures and
+original artwork under MIT. The screenshots and walkthrough show Studio itself.
 
-The routing experiments use the mlx-community 4-bit versions of
-Qwen2.5-0.5B-Instruct and Qwen3-0.6B (Apache-2.0) with LangGraph Swarm.
-The support-ticket benchmark records numerical judgments from AgentEvals
-0.0.9 and DeepEval 4.3.7. The Telecom statistics are derived from the
-June 2025 tau2-bench archive, Copyright (c) 2025 Sierra Research.
-See integrations/swarm and benchmarks for versions and reproduction steps.
+The wheel includes recorded decisions from the mlx-community 4-bit builds of
+Qwen2.5-0.5B-Instruct and Qwen3-0.6B. Their model cards list Apache-2.0.
+Routing traces include LangGraph Swarm handoff receipts.
+LangGraph Swarm (MIT), Copyright (c) 2025 LangChain, Inc.
 
-Model weights, tokenizers, the original Telecom conversations and optional
-third-party software are obtained separately under their upstream terms.
-Names identify the systems tested. No endorsement is implied.
+The source archives include scripted AutoGen and CrewAI traces, other SDK
+examples and support-ticket scores from AgentEvals 0.0.9 and DeepEval 4.3.7.
+
+Data sources for the experiments
+  tau2-bench Telecom statistics (MIT repository), Copyright (c) 2025 Sierra Research
+  SALT-NLP/agent-collusion joint counts (MIT),
+    Copyright (c) 2026 Xinrui Shi, Yanzhe Zhang, and Diyi Yang
+  BIG-Bench Hard measurements (MIT repository), Copyright (c) 2022 suzgunmirac
+    Original BIG-bench repository (Apache-2.0)
+  MAST-Data structural counts, Mert Cemri et al. (CC BY 4.0)
+    https://huggingface.co/datasets/mcemri/MAST-Data
+    https://creativecommons.org/licenses/by/4.0/
+
+Keep these credits with the MIT permission and warranty terms in LICENSE.
+See docs/provenance.md in the source tree for the records and their origins.
+Original datasets, weights, tokenizers and optional software are separate
+downloads under upstream terms. No endorsement is implied.

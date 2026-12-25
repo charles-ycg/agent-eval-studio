@@ -3,13 +3,22 @@ import json
 import math
 
 
-def validate_json(value):
+class InputError(ValueError):
+    """A diagnostic that can be printed without disclosing any trace values."""
+
+
+def invalid(lang, english, chinese):
+    # Keep legacy diagnostics containing user-supplied IDs out of CLI logs.
+    return InputError(english) if lang == "en" else ValueError(chinese)
+
+
+def validate_json(value, *, lang="zh"):
     """Validate native SDK values without silently coercing tuples or object keys."""
     def check(item):
         if isinstance(item, dict):
             for key, child in item.items():
                 if not isinstance(key, str):
-                    raise ValueError("JSON 对象的键须为字符串")
+                    raise invalid(lang, "JSON object keys must be strings.", "JSON 对象的键须为字符串")
                 key.encode("utf-8")
                 check(child)
         elif isinstance(item, list):
@@ -21,33 +30,33 @@ def validate_json(value):
             str(item)  # Respect Python's integer conversion limit when exporting JSON.
         elif item is not None and type(item) is not bool:
             if type(item) is not float or not math.isfinite(item):
-                raise ValueError("请使用有效的 JSON 值和有限数值")
+                raise invalid(lang, "Use valid JSON values and finite numbers.", "请使用有效的 JSON 值和有限数值")
 
     try:
         check(value)
     except (RecursionError, UnicodeError) as exc:
-        raise ValueError("数据须为可用 UTF-8 编码的 JSON") from exc
+        raise invalid(lang, "Use UTF-8 JSON and limit nesting depth.", "数据须为可用 UTF-8 编码的 JSON") from exc
 
 
 def compact_json(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def loads(data):
-    def invalid(number):
-        raise ValueError(f"非法 JSON 数值 {number}")
+def loads(data, *, lang="zh"):
+    def invalid_number(number):
+        raise invalid(lang, "Use finite JSON numbers.", f"非法 JSON 数值 {number}")
 
     def unique(pairs):
         obj = dict(pairs)
         if len(obj) != len(pairs):
-            raise ValueError("同一对象中出现重复字段")
+            raise invalid(lang, "Remove duplicate fields in the same JSON object.", "同一对象中出现重复字段")
         return obj
 
     if isinstance(data, (bytes, bytearray)):
         data = data.decode("utf-8-sig")
-    obj = json.loads(data, object_pairs_hook=unique, parse_constant=invalid)
+    obj = json.loads(data, object_pairs_hook=unique, parse_constant=invalid_number)
     # Reject overflows (such as 1e999) and lone surrogates before any remote judge.
-    validate_json(obj)
+    validate_json(obj, lang=lang)
     return obj
 
 

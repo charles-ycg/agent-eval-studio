@@ -1,13 +1,17 @@
-# Roadmap
+# Roadmap · 路线图
 
-These are proposals for discussion. See the [changelog](CHANGELOG.md) for implemented changes. Use the [feature proposal](.github/ISSUE_TEMPLATE/feature_request.md) to suggest a different priority.
+**0.5.0** includes [seven offline examples](docs/demo.md), [single-agent and team comparisons](docs/value.md), [event links](docs/lineage.md) and opt-in [model capture](docs/models.md). See the [changelog](CHANGELOG.md) for changes by version.
 
-| Proposed work | How to verify it |
+## Work to pick up
+
+Check [Issues](https://github.com/charles-ycg/agent-eval-studio/issues) for current status before starting. Only the first item below has a linked task. The other ideas are proposals for discussion.
+
+| Task | How to verify it |
 | --- | --- |
-| Extend the [parallel pickup tests](tests/test_handoff.py) to a fault in the **last** receipt | Keep the first receipt correct. Show that a wrong return ID fails with evidence and a missing ID remains unknown. See the [first contribution](CONTRIBUTING.md#first-contribution) |
-| Add a three-way fan-out fixture to the [interleaving experiment](benchmarks/interleaving/README.md) | Exercise all six arrival orders after the three requests. Keep valid orders passing, then cross a pair and record the first mismatched request and receipt |
-| Document an offline adapter for a new event source | Include a synthetic raw trace and a replayable conversion. Verify call IDs, an incomplete capture and one end-to-end verdict without network access |
+| [#1 · Test the last out-of-order pickup receipt](https://github.com/charles-ycg/agent-eval-studio/issues/1) | Change only the final receipt’s return ID in a copy of `HO-02`. Check the original, wrong and missing values. The [first contribution guide](CONTRIBUTING.md#first-contribution) lists the three outcomes. |
+| Extend the [interleaving experiment](benchmarks/interleaving/README.md) to three calls | Issue all three requests first. Accept all six receipt orders. Swap two ticket IDs and check the mismatched event numbers. Remove an ID in a separate run and verify the missing evidence. |
+| Extend the [OpenTelemetry recipe](integrations/opentelemetry/README.md) to saved spans | Provide a small synthetic export and conversion. Preserve call IDs, show how an incomplete capture is handled and reproduce one end-to-end verdict offline. |
 
-A useful proposal identifies a decision that the current evidence cannot support. Include the smallest trace that shows the gap and the expected outcome.
+To suggest a different priority, describe the decision you cannot make today and include a small example in a [feature proposal](.github/ISSUE_TEMPLATE/feature_request.md).
 
-中文指引：以上是待讨论的方向。先核对是否已有相同工作，再选一个能离线验证的小改动。已完成的能力见更新记录。
+新贡献者可从 #1 的乱序回执测试开始。三路并发和 Span 文件导入均为讨论方向，尚未排期。请先核对已有 Issues，再用合成数据给出可离线复核的预期结果。

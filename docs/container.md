@@ -2,6 +2,8 @@
 
 在仓库根目录执行以下命令。需要本机 Docker Engine 和 Compose v2。首次构建需要获取官方 Python 基础镜像。工作台可在本地评测已记录的轨迹，镜像不含推理模型、第三方 Agent 框架或用户数据库。
 
+[Dockerfile](../Dockerfile) 固定 Python 3.13 官方镜像的多架构清单摘要。Compose 预留 10 秒启动健康检查进程，请求首页的超时仍为 2 秒。
+
 ## Compose
 
 ```sh
@@ -38,9 +40,11 @@ docker network rm studio-preview-net
 - 仅在可信的本机运行。容器用户为 UID 10001，容器内部开启监听以接收端口转发。原生运行保持默认回环监听，请勿在宿主环境设置 `AGENT_EVAL_CONTAINER`。
 - 工作台没有用户认证。Host 和 Origin 校验不能隔离同机进程或同网络的容器。请勿共享容器网络、启用主机网络模式、允许直连容器地址或公开转发端口。标准桥接网络允许出站访问。
 - 建议使用 Docker Engine 28 或更高版本。较旧的 Docker Engine 在某些环境下可能允许同一二层网络中的其他主机访问发布到回环地址的端口，详见 [Docker 端口发布说明](https://docs.docker.com/engine/network/port-publishing/)。
-- 构建时只复制应用代码、界面资源和随包示例。请用干净的源码目录构建，导入前清除敏感字段，参阅[安全说明](../SECURITY.md)。
+- 构建时只复制应用代码、界面资源、许可声明和随包示例。请用干净的源码目录构建，导入前清除敏感字段，参阅[安全说明](../SECURITY.md)。
 
 ## Local Docker quickstart
+
+The Dockerfile pins the multi-platform image digest. Compose allows 10 seconds for the health-check process, including a 2-second HTTP timeout.
 
 From a clean checkout, run `docker compose up -d --build --wait` and open the [parallel pickups example](http://127.0.0.1:8765/?lang=en&example=handoff). The recorded examples need no model API key. The service runs as UID 10001. A project-scoped volume retains saved datasets and task history across `docker compose down`. The temporary `docker run` example above discards its in-memory database files on exit.
 

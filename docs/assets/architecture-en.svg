@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="220" viewBox="0 0 1120 220" role="img" aria-labelledby="title">
+  <title id="title">Collect · Agent or model API · Saved traces → Align cases · Task ID and input · Trial and checks → Score events · Verdict and evidence · Handoffs and cost → Inspect · CLI and CI · Local workbench</title>
+  <rect width="1120" height="220" fill="#10243b" rx="16"/>
+  <path d="M34 100H1086" stroke="#486483" stroke-width="2"/>
+  <g stroke="#7edccc" stroke-width="2" fill="none" stroke-linejoin="round">
+    <path d="m287 94 7 6-7 6M557 94l7 6-7 6m270-12 7 6-7 6"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <g transform="translate(40 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">01</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Collect</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">Agent or model API</text>
+      <text y="178" font-size="19" fill="#dfedff">Saved traces</text>
+    </g>
+    <g transform="translate(310 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">02</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Align cases</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">Task ID and input</text>
+      <text y="178" font-size="19" fill="#dfedff">Trial and checks</text>
+    </g>
+    <g transform="translate(580 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">03</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Score events</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">Verdict and evidence</text>
+      <text y="178" font-size="19" fill="#dfedff">Handoffs and cost</text>
+    </g>
+    <g transform="translate(850 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">04</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Inspect</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">CLI and CI</text>
+      <text y="178" font-size="19" fill="#dfedff">Local workbench</text>
+    </g>
+  </g>
+</svg>

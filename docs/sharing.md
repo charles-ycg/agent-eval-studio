@@ -8,9 +8,19 @@
 | --- | --- | --- |
 | 仅汇总数字 | 每组的用例数、状态计数、修复和退化数、基线通过数、门禁结论 | 分享整体结果 |
 | 原报告（含完整轨迹） | 配置名、提示词、输入、答复、事件、规则、判定理由和证据 | 本地排查和复核 |
-| 输入 JSON | 用例、轨迹和规则 | 编辑与重评 |
+| 可重评的输入 | `traces.json`，保留原始用例、轨迹和规则 | 通过「导入 JSON」重新评分 |
 
 汇总文件省略配置名、用例编号、标签、角色、路径、用量和全部原文。样本量、通过数和组数仍然可见。只有一条用例时，通过数会直接透露它的结果。公开前请确认这些数字也可披露。
+
+分享可复现的失败案例时，先通过[合成样例](../examples/safe-trace.md)检查如何保留回执关联、去掉无关内容。
+
+## 复核已有判定
+
+同一台机器上已有两次评测，直接打开 [任务历史 → 任务对比](start.md#compare-two-saved-runs--跨任务对比)，无需导出。
+
+选择 **导入 JSON**，打开本版本的完整报告（最多 2 MiB）。只读视图保留原判词和证据，不请求模型、不写任务历史。切换对照组只影响当前视图。汇总数字、Markdown 表格和缺少事件关联的旧报告无法还原逐例记录。校验覆盖结构、证据编号、门禁和汇总的一致性，文件来源及判词是否可信仍须另行核实。
+
+`score` 的配对报告把基线放在每条候选记录内。工作台按候选顺序还原成两组，导出的汇总也有两组。下方命令行工具直接精简 `score` 时保留单组和基线通过数。若需保留各配置名称和原始顺序，优先使用 `compare`。
 
 ## 命令行
 
@@ -53,4 +63,22 @@ counts = aggregate(result)
 assert counts["runs"][1]["regressed"] == 1
 ```
 
-Keep the full report and replay input local. Both can contain sensitive text. The aggregate preserves the original run order and counts, which can reveal individual outcomes in small datasets. Check that these totals are suitable for publication. The aggregate cannot be replayed.
+Use **Replay input** (`traces.json`) to rescore all variants with **Import JSON**. **Full report with traces** includes the original verdicts. Keep both files local. Both can contain sensitive text. The aggregate preserves the original run order and counts, which can reveal individual outcomes in small datasets. Check that these totals are suitable for publication. The aggregate cannot be replayed.
+
+[Build a synthetic reproducer](../examples/safe-trace.md) to preserve receipt mismatches without including the original payloads.
+
+## Review saved judgments
+
+For two runs in the same database, choose [History → Compare runs](start.md#compare-two-saved-runs--跨任务对比) to compare saved verdicts in place.
+
+From the source root, save a complete report to a new file. The second command reads the original decisions, even for judge checks. It works for reports larger than the workbench limit, provided they fit in memory.
+
+```sh
+python3 -m agent_eval compare --example team --lang en > experiment.json
+python3 -m agent_eval analyze --report experiment.json --candidate parallel --lang en
+python3 -m agent_eval serve experiment.json --lang en --db :memory:
+```
+
+**Import JSON** opens full current-version `score` and `compare` reports up to 2 MiB in a read-only view. No judge, rescoring or history writes. Switch references and inspect evidence without changing the full export. Consistency checks cover event references, decisions and totals. Verify the source and the judge’s reasoning separately. Older reports without event links, Markdown summaries and counts alone cannot be opened.
+
+A paired `score` stores each baseline inside the candidate row. The workbench shows two groups in candidate order and exports counts for both. The counts CLI reads the original `score` as one group with a baseline pass count. Use `compare` to retain configuration names and group order.

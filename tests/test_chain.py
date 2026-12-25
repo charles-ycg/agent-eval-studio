@@ -83,6 +83,53 @@ class ChainTests(unittest.TestCase):
         case["events"] = []
         self.decision(case, "unknown", [])
 
+    def test_missing_roles_must_still_allow_at_least_one_ordered_group(self):
+        baseline = task()
+        baseline["checks"][0].update(critical=True, steps=[
+            {"where": {"type": "tool", "agent": "router"}},
+            {"where": {"type": "result", "agent": "desk"}}])
+        baseline["events"] = [hop("tool", 1, "A"), hop("result", 1, "A")]
+        request, receipt = deepcopy(baseline["events"])
+        del request["agent"], receipt["agent"]
+        other = dict(receipt, data={"call": "1", "ticket": "A"})
+        conflict = dict(receipt, data={"ticket": "B"})
+        for events in ([request], [receipt, request], [request, other], [request, conflict]):
+            with self.subTest(events=events):
+                candidate = dict(baseline, events=events)
+                refs = list(range(1, len(events) + 1))
+                self.decision(candidate, "critical", refs)
+                self.decision(dict(candidate, complete=False), "unknown", refs)
+                result = report({"baseline": [baseline], "candidate": [candidate]})
+                self.assertEqual(result["summary"]["critical"], 1)
+                self.assertEqual(result["rows"][0]["change"], "regressed")
+        self.decision(dict(baseline, events=[request, receipt]), "unknown", [1, 2])
+        self.decision(dict(baseline, events=[request, dict(receipt, data={})]), "unknown", [1, 2])
+        self.decision(dict(baseline, events=[*baseline["events"], request]), "unknown", [3])
+        self.decision(dict(baseline, events=[*baseline["events"], other]), "unknown", [3])
+
+    def test_many_optional_steps_with_known_keys_do_not_exhaust_the_search(self):
+        case = task()
+        for step in case["checks"][0]["steps"]:
+            step["where"].update(step.pop("expect"))
+        requests = [hop("tool", i, "A") for i in range(32)]
+        case["events"] = [*requests, hop("result", 0, "B")]
+        for event in case["events"]:
+            del event["agent"]
+        self.decision(case, "fail", list(range(1, 34)))
+        case["events"][-1]["data"]["ticket"] = "A"
+        self.decision(case, "unknown", list(range(1, 34)))
+
+    def test_no_candidates_left_after_applying_step_constraints(self):
+        case = task()
+        first = case["checks"][0]["steps"][0]
+        first["where"]["agent"] = "router"
+        first["expect"] = {"data.status": "ok"}
+        case["events"] = [{"type": "tool", "name": "send", "data": {"call": 1, "status": "bad"}}]
+        self.decision(case, "fail", [1])
+        self.decision(dict(case, complete=False), "unknown", [1])
+        first["expect"] = {"data.call": 2}
+        self.decision(case, "fail", [1])
+
     def test_unrelated_gap_does_not_mask_a_known_missing_step(self):
         case = task()
         case["checks"][0]["critical"] = True
@@ -366,3 +413,15 @@ class ChainTests(unittest.TestCase):
                 experiment([case], judge=lambda *args: calls.append(args))
             self.assertFalse(calls)
 
+    def test_english_chain_errors_do_not_include_user_values(self):
+        step = {"where": {"type": "private-value"}}
+        for invalid, hint in [({"key": ".private-value"}, "valid key path"),
+                              ({"same_fields": ["private-value"] * 2}, "unique field paths"),
+                              ({"steps": [step, {}]}, "where selector"),
+                              ({"steps": [step, step]}, "different where")]:
+            case = task()
+            case["checks"][0].update(invalid, id="private-value")
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, hint) as error:
+                    evaluate(case, lang="en")
+                self.assertNotIn("private-value", str(error.exception))

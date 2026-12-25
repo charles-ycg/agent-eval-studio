@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="220" viewBox="0 0 1120 220" role="img" aria-labelledby="title">
+  <title id="title">采集与导入 · 智能体或模型 API · 已记录的轨迹 → 逐题对齐 · 用例编号与用户输入 · 试次与检查规则 → 评测与统计 · 判定与事件证据 · 协作交接与成本 → 查看与使用 · 命令行与 CI · 本地工作台</title>
+  <rect width="1120" height="220" fill="#10243b" rx="16"/>
+  <path d="M34 100H1086" stroke="#486483" stroke-width="2"/>
+  <g stroke="#7edccc" stroke-width="2" fill="none" stroke-linejoin="round">
+    <path d="m287 94 7 6-7 6M557 94l7 6-7 6m270-12 7 6-7 6"/>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <g transform="translate(40 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">01</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">采集与导入</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">智能体或模型 API</text>
+      <text y="178" font-size="19" fill="#dfedff">已记录的轨迹</text>
+    </g>
+    <g transform="translate(310 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">02</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">逐题对齐</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">用例编号与用户输入</text>
+      <text y="178" font-size="19" fill="#dfedff">试次与检查规则</text>
+    </g>
+    <g transform="translate(580 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">03</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">评测与统计</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">判定与事件证据</text>
+      <text y="178" font-size="19" fill="#dfedff">协作交接与成本</text>
+    </g>
+    <g transform="translate(850 0)">
+      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">04</text>
+      <text y="77" font-size="24" font-weight="650" fill="#ffffff">查看与使用</text>
+      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
+      <text y="143" font-size="19" fill="#dfedff">命令行与 CI</text>
+      <text y="178" font-size="19" fill="#dfedff">本地工作台</text>
+    </g>
+  </g>
+</svg>

@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from agent_eval import compare_reports, experiment, report
+from agent_eval import compare_reports, experiment, load_example, report, team_value
 from agent_eval.reporting import compare_outcomes
 from agent_eval.support import paired_runs
 
@@ -51,6 +51,64 @@ class ComparisonTests(unittest.TestCase):
                          [("b", "fixed"), ("a", "regressed")])
         self.assertEqual(judge.call_count, 4)
 
+    def test_judge_metadata_cannot_be_overwritten_by_a_verdict(self):
+        source = paired_runs()["baseline"][0]
+        check = {"id": "state", "label": "State", "kind": "judge", "rubric": "Check shipment status"}
+        judge = Mock(return_value={"pass": True, "reason": "OK", "evidence": [1]})
+        for field in ("status", "reason", "evidence"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                report([dict(source, checks=[{**check, field: "ready"}])], judge)
+        judge.assert_not_called()
+        before, after = [report([dict(source, checks=[dict(check, expected_status=status)])], judge)
+                         for status in ("sent", "ready")]
+        with self.assertRaisesRegex(ValueError, "评分规则"):
+            compare_reports(before, after)
+
+    def test_interrupted_task_with_a_conflicting_user_turn_is_not_comparable(self):
+        source = paired_runs()["baseline"][0]
+        prompt = next(e for e in source["events"] if e["type"] == "user" and e["turn"] == 2)
+        partial = dict(source, complete=False, events=[dict(prompt, data={"text": "different task"})])
+        for old, new in ((source, partial), (partial, source)):
+            with self.assertRaisesRegex(ValueError, "用户输入"):
+                report({"baseline": [old], "candidate": [new]})
+            with self.assertRaisesRegex(ValueError, "用户输入"):
+                compare_reports(report([old]), report([new]))
+        trials = [dict(case, id=str(i), scenario_id="order", trial=i)
+                  for i, case in enumerate((source, partial), 1)]
+        self.assertEqual(report(trials)["breakdown"]["reliability"], {"reason": "inconsistent_trials"})
+
+    def test_interruption_can_omit_user_events_including_part_of_one_turn(self):
+        source = paired_runs()["baseline"][0]
+        first, second = [e for e in source["events"] if e["type"] == "user"]
+        detail = dict(first, data={"text": "more details", "order": {"qty": 1, "id": 42}})
+        whole = dict(source, events=[first, detail, second])
+        unnumbered = {k: v for k, v in second.items() if k != "turn"}
+        clipped = dict(detail, data={"text": "more details", "order": {"qty": 1}})
+        for observed in ([], [second], [unnumbered], [detail], [clipped], [first, clipped, second]):
+            with self.subTest(observed=observed):
+                partial = dict(whole, complete=False, events=observed)
+                pair = report({"baseline": [partial], "candidate": [whole]})
+                self.assertEqual(pair["rows"][0]["change"], "inconclusive")
+        conflict = dict(detail, data={"text": "more details", "order": {"qty": True}})
+        for observed in ([detail, first], [conflict]):
+            with self.subTest(observed=observed), self.assertRaisesRegex(ValueError, "用户输入"):
+                report({"baseline": [whole], "candidate": [dict(whole, complete=False, events=observed)]})
+        with self.assertRaisesRegex(ValueError, "用户输入"):
+            report({"baseline": [whole], "candidate": [dict(whole, events=[detail, second])]})
+        with self.assertRaisesRegex(ValueError, "用户输入"):
+            report({"baseline": [dict(whole, events=[first])],
+                    "candidate": [dict(whole, complete=False, events=[unnumbered])]})
+
+    def test_two_interrupted_runs_can_retain_disjoint_segments_of_one_turn(self):
+        source = paired_runs()["baseline"][0]
+        first = source["events"][0]
+        second = dict(first, data={"text": "more details"})
+        variants = [{"name": name, "cases": [dict(source, events=events, complete=name == "whole")]}
+                    for name, events in (("a", [first]), ("b", [second]), ("whole", [first, second]))]
+        a, b, _ = experiment({"variants": variants})["reports"]
+        self.assertEqual(compare_reports(a, b), b)
+        self.assertEqual(team_value(b)["paired"]["inconclusive"], 1)
+
     def test_explicit_defaults_align_for_raw_and_saved_cases(self):
         checks = [dict(id=name, label=name, kind="exists", where={"name": name})
                   for name in ("receipt", "note")]
@@ -88,6 +146,24 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual([row[k]["score"] for k in ("baseline", "candidate")], [50, 50])
         self.assertEqual(row["change"], "regressed")
         self.assertFalse(result["summary"]["gate"])
+
+    def test_rebasing_rejects_inconsistent_verdicts_on_either_side(self):
+        retry = experiment(load_example("retry"))["reports"][1]
+        self.assertEqual(retry["rows"][2]["candidate"]["status"], "critical")
+        edits = {
+            "critical to pass": lambda run: run.update(status="pass"),
+            "boolean zero": lambda run: run.update(score=False),
+            "missing score": lambda run: run.pop("score"),
+            "missing lineage": lambda run: run.pop("lineage"),
+            "missing reason": lambda run: run["checks"][0].pop("reason"),
+            "invalid evidence": lambda run: run["checks"][0].update(evidence=[0]),
+        }
+        for name, edit in edits.items():
+            changed = deepcopy(retry)
+            edit(changed["rows"][2]["candidate"])
+            for left, right in ((retry, changed), (changed, retry)):
+                with self.subTest(edit=name, baseline=left is changed), self.assertRaises(ValueError):
+                    compare_reports(left, right)
 
     def test_incompatible_saved_runs_rejected(self):
         source = paired_runs()["baseline"][0]

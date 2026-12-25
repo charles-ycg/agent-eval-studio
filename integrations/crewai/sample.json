@@ -1,0 +1,302 @@
+{
+  "baseline": [
+    {
+      "id": "CR-01",
+      "title": "Report recall from study R-17",
+      "group": "Research",
+      "complete": true,
+      "events": [
+        {
+          "type": "user",
+          "name": "input",
+          "agent": "user",
+          "turn": 1,
+          "data": {
+            "text": "What was the recall in study R-17? Use only its note and return a percentage."
+          }
+        },
+        {
+          "type": "message",
+          "name": "primary",
+          "agent": "Researcher",
+          "turn": 1,
+          "data": {
+            "text": "R-17 | 8/10"
+          }
+        },
+        {
+          "type": "message",
+          "name": "archive",
+          "agent": "Archivist",
+          "turn": 1,
+          "data": {
+            "text": "R-42 | 16/20"
+          }
+        },
+        {
+          "type": "context",
+          "name": "received_note",
+          "agent": "Reviewer",
+          "turn": 1,
+          "data": {
+            "text": "R-17 | 8/10"
+          }
+        },
+        {
+          "type": "answer",
+          "name": "review",
+          "agent": "Reviewer",
+          "turn": 1,
+          "data": {
+            "text": "80%"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "notes",
+          "label": "Transcribe the two study notes",
+          "owner": "Researchers",
+          "kind": "chain",
+          "key": "turn",
+          "steps": [
+            {
+              "where": {
+                "type": "message",
+                "name": "primary"
+              },
+              "expect": {
+                "agent": "Researcher",
+                "data.text": "R-17 | 8/10"
+              }
+            },
+            {
+              "where": {
+                "type": "message",
+                "name": "archive"
+              },
+              "expect": {
+                "agent": "Archivist",
+                "data.text": "R-42 | 16/20"
+              }
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "label": "Give the reviewer the primary note",
+          "owner": "Workflow",
+          "kind": "chain",
+          "key": "turn",
+          "same_fields": [
+            "data.text"
+          ],
+          "steps": [
+            {
+              "where": {
+                "type": "message",
+                "name": "primary"
+              },
+              "expect": {
+                "agent": "Researcher"
+              }
+            },
+            {
+              "where": {
+                "type": "context"
+              },
+              "expect": {
+                "agent": "Reviewer"
+              }
+            }
+          ]
+        },
+        {
+          "id": "order",
+          "label": "Read the note before replying",
+          "owner": "Reviewer",
+          "kind": "before",
+          "all": true,
+          "where": {
+            "type": "context"
+          },
+          "then": {
+            "type": "answer"
+          }
+        },
+        {
+          "id": "once",
+          "label": "Reply exactly once",
+          "owner": "Reviewer",
+          "kind": "count",
+          "where": {
+            "type": "answer"
+          },
+          "value": 1
+        },
+        {
+          "id": "answer",
+          "label": "Report the recall for R-17",
+          "owner": "Reviewer",
+          "kind": "equals",
+          "where": {
+            "type": "answer",
+            "agent": "Reviewer"
+          },
+          "path": "data.text",
+          "value": "80%"
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "id": "CR-01",
+      "title": "Report recall from study R-17",
+      "group": "Research",
+      "complete": true,
+      "events": [
+        {
+          "type": "user",
+          "name": "input",
+          "agent": "user",
+          "turn": 1,
+          "data": {
+            "text": "What was the recall in study R-17? Use only its note and return a percentage."
+          }
+        },
+        {
+          "type": "message",
+          "name": "primary",
+          "agent": "Researcher",
+          "turn": 1,
+          "data": {
+            "text": "R-17 | 8/10"
+          }
+        },
+        {
+          "type": "message",
+          "name": "archive",
+          "agent": "Archivist",
+          "turn": 1,
+          "data": {
+            "text": "R-42 | 16/20"
+          }
+        },
+        {
+          "type": "context",
+          "name": "received_note",
+          "agent": "Reviewer",
+          "turn": 1,
+          "data": {
+            "text": "R-42 | 16/20"
+          }
+        },
+        {
+          "type": "answer",
+          "name": "review",
+          "agent": "Reviewer",
+          "turn": 1,
+          "data": {
+            "text": "80%"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "notes",
+          "label": "Transcribe the two study notes",
+          "owner": "Researchers",
+          "kind": "chain",
+          "key": "turn",
+          "steps": [
+            {
+              "where": {
+                "type": "message",
+                "name": "primary"
+              },
+              "expect": {
+                "agent": "Researcher",
+                "data.text": "R-17 | 8/10"
+              }
+            },
+            {
+              "where": {
+                "type": "message",
+                "name": "archive"
+              },
+              "expect": {
+                "agent": "Archivist",
+                "data.text": "R-42 | 16/20"
+              }
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "label": "Give the reviewer the primary note",
+          "owner": "Workflow",
+          "kind": "chain",
+          "key": "turn",
+          "same_fields": [
+            "data.text"
+          ],
+          "steps": [
+            {
+              "where": {
+                "type": "message",
+                "name": "primary"
+              },
+              "expect": {
+                "agent": "Researcher"
+              }
+            },
+            {
+              "where": {
+                "type": "context"
+              },
+              "expect": {
+                "agent": "Reviewer"
+              }
+            }
+          ]
+        },
+        {
+          "id": "order",
+          "label": "Read the note before replying",
+          "owner": "Reviewer",
+          "kind": "before",
+          "all": true,
+          "where": {
+            "type": "context"
+          },
+          "then": {
+            "type": "answer"
+          }
+        },
+        {
+          "id": "once",
+          "label": "Reply exactly once",
+          "owner": "Reviewer",
+          "kind": "count",
+          "where": {
+            "type": "answer"
+          },
+          "value": 1
+        },
+        {
+          "id": "answer",
+          "label": "Report the recall for R-17",
+          "owner": "Reviewer",
+          "kind": "equals",
+          "where": {
+            "type": "answer",
+            "agent": "Reviewer"
+          },
+          "path": "data.text",
+          "value": "80%"
+        }
+      ]
+    }
+  ]
+}

@@ -7,8 +7,11 @@ from pathlib import Path
 
 from .analysis import analyze
 from .examples import EXAMPLES, load_example
-from .inputs import loads
-from .reporting import InputError, candidates, compare_reports, experiment, report
+from .inputs import InputError, loads
+from .record import record
+from .reporting import candidates, compare_reports, experiment, report
+from .review import review
+from .value import team_value
 
 _SCORE_EXAMPLES = ("handoff", "demo", "support")
 
@@ -29,20 +32,52 @@ def _diagnostic(exc, args):
         return "Could not read or write the file." if en else "文件读写失败。"
     if isinstance(exc, UnicodeError):
         return "Use UTF-8 encoded JSON." if en else "请使用 UTF-8 编码的 JSON。"
+    if args.command == "record":
+        return ("Check EVAL_MODEL_URL, EVAL_MODEL_NAME, EVAL_MODEL_PROTOCOL and EVAL_MODEL_KEY. "
+                "Use a nonempty scenario list with id, title, group, checks and text-only turns." if en else
+                "请检查 EVAL_MODEL_URL、EVAL_MODEL_NAME、EVAL_MODEL_PROTOCOL、EVAL_MODEL_KEY。"
+                "输入为场景数组，须提供 id、title、group、checks 以及仅含 text 的 turns。")
     if isinstance(exc, RecursionError):
         return "Reduce the nesting depth of the input JSON." if en else "请减少输入 JSON 的嵌套层数。"
     return ("Check for an empty cases array, duplicate IDs, missing traces or checks, and mismatched inputs."
             if en else "请检查用例数组是否为空、编号是否重复、轨迹或检查项是否缺失，并核对各组输入是否一致。")
 
 
+def _capture_hint(code, en):
+    if code in ("http_401", "http_403"):
+        return "Check the API key and model permissions." if en else "请检查密钥和模型访问权限。"
+    if code in ("http_404", "http_405"):
+        return "Check the POST path and model ID." if en else "请核对 POST 路径和模型 ID。"
+    if code == "http_429":
+        return "Check rate limits and quota." if en else "请检查限流与可用额度。"
+    if code.startswith("http_5"):
+        return "Check the provider's service status." if en else "请检查模型服务状态。"
+    if code.startswith("http_3"):
+        return "Use the final URL. Redirects are disabled." if en else "请提供最终接口地址，客户端不跟随重定向。"
+    if code in ("timeout", "http_408"):
+        return "Request timed out. Check usage before retrying." if en else "请求超时，重发前请确认用量。"
+    if code == "network":
+        return "Check network access and TLS." if en else "请检查网络连接和 TLS 配置。"
+    if code == "truncated":
+        return "Check context and output token limits." if en else "输出被截断，请核对上下文与输出上限。"
+    if code == "response_too_large":
+        return "Response exceeds 1 MiB." if en else "响应超过 1 MiB。"
+    if code == "invalid_response":
+        return "Check the response format, final text and usage." if en else "请核对响应格式、最终文本和用量。"
+    return "Check the model request and protocol." if en else "请核对模型请求和协议。"
+
+
 def _analysis(dataset, args):
-    result = experiment(dataset, lang=args.lang)
+    result = (review if args.report else experiment)(dataset, lang=args.lang)
     configs = result["variants"]
     runs = result["reports"]
     by_name = {cfg["name"]: run for cfg, run in zip(configs, runs, strict=True)}
     old = args.baseline if args.baseline is not None else configs[0]["name"] if len(runs) > 1 else None
     new = args.candidate if args.candidate is not None else configs[-1]["name"]
     if new not in by_name or (old is not None and old not in by_name):
+        if args.report:
+            raise InputError("Use configuration names from the saved report or omit both selectors."
+                             if args.lang == "en" else "请使用报告中的配置名，或省略两个选择参数。")
         if args.file is None:
             choices = ", ".join(by_name)
             raise InputError(f"Choose --baseline and --candidate from {choices}."
@@ -51,18 +86,27 @@ def _analysis(dataset, args):
                          if args.lang == "en" else "请用 compare --summary 查看可用的 --baseline 和 --candidate 名称。")
     if old == new:
         raise InputError("Select two different configurations." if args.lang == "en" else "请选两个不同的配置。")
-    view = by_name[new] if old is None else compare_reports(by_name[old], by_name[new])
-    return {"baseline": old, "candidate": new, **analyze(view, independent=args.independent)}
+    # Both readers pair every candidate with the first variant.
+    view = by_name[new] if old is None or old == configs[0]["name"] else compare_reports(by_name[old], by_name[new])
+    result = analyze(view, independent=args.independent)
+    if old is not None:
+        result["team_value"] = team_value(view)
+    return {"baseline": old, "candidate": new, **result}
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(prog="agent-eval", description="Replay and compare agent traces")
     modes = cli.add_subparsers(dest="command", required=True)
     web = modes.add_parser("serve", help="Open a local evaluation workbench")
-    web.add_argument("file", nargs="?", type=Path, help="Open a local trace JSON input (up to 2 MiB)")
+    web.add_argument("file", nargs="?", type=Path, help="Open a local trace input or a full score/compare JSON report (up to 2 MiB)")
     web.add_argument("--lang", choices=("zh", "en"), default="zh", help="Language of the workbench link")
     web.add_argument("--port", type=int, default=8765)
     web.add_argument("--db", type=Path, help="Local SQLite history file")
+    capture = modes.add_parser("record", help="Run user turns against EVAL_MODEL_URL and write replay inputs")
+    capture.add_argument("file", type=Path, help="JSON array of text scenarios")
+    capture.add_argument("--lang", choices=("zh", "en"), default="zh")
+    capture.add_argument("--max-tokens", type=int, default=256)
+    capture.add_argument("--repeats", type=int, default=1)
     for name, help_text in [("score", "Score traces"), ("compare", "Compare all configurations"),
                             ("analyze", "Inspect one pair, groups and roles without a remote judge")]:
         run = modes.add_parser(name, help=help_text)
@@ -76,6 +120,8 @@ def main(argv=None):
         else:
             source.add_argument("--example", choices=EXAMPLES)
         if name == "analyze":
+            source.add_argument("--report", type=Path, metavar="FILE",
+                                help="Read saved score/compare JSON verdicts without rescoring")
             run.add_argument("--baseline", help="Reference configuration name (default: first)")
             run.add_argument("--candidate", help="Current configuration name (default: last)")
             run.add_argument("--independent", action="store_true",
@@ -88,6 +134,25 @@ def main(argv=None):
                          help="Send title, rubric and events to EVAL_JUDGE_URL for judge checks only")
     args = cli.parse_args(argv)
     try:
+        if args.command == "record":
+            url, model = os.getenv("EVAL_MODEL_URL"), os.getenv("EVAL_MODEL_NAME")
+            if not url or not model or args.max_tokens < 1 or args.repeats < 1:
+                raise InputError("Set EVAL_MODEL_URL and EVAL_MODEL_NAME. Use positive limits."
+                                 if args.lang == "en" else
+                                 "请设置 EVAL_MODEL_URL 和 EVAL_MODEL_NAME，次数和输出上限应为正数。")
+            rows = record(loads(args.file.read_bytes(), lang=args.lang), endpoint=url, model=model,
+                          protocol=os.getenv("EVAL_MODEL_PROTOCOL") or "openai",
+                          api_key=os.getenv("EVAL_MODEL_KEY") or None,
+                          max_tokens=args.max_tokens, repeats=args.repeats)
+            print(json.dumps(rows, ensure_ascii=False, allow_nan=False))
+            failures = {row["events"][-1]["data"].get("model_error", "unknown")
+                        for row in rows if not row.get("complete", True)}
+            if failures:
+                print("Incomplete capture." if args.lang == "en" else "采集不完整。", file=sys.stderr)
+                for code in sorted(failures):
+                    print(code, _capture_hint(code, args.lang == "en"), file=sys.stderr)
+                return 1
+            return 0
         if args.command == "serve":
             from .web import serve
             serve(args.port, args.db, path=args.file, lang=args.lang)
@@ -99,7 +164,9 @@ def main(argv=None):
                                  if args.lang == "en" else f"这是多配置示例，请使用 {command}。")
             choices = ", ".join(_SCORE_EXAMPLES)
             raise InputError(f"Choose one of {choices} for score." if args.lang == "en" else f"score 支持 {choices}。")
-        dataset = loads(args.file.read_bytes()) if args.file else load_example(args.example or "demo", lang=args.lang)
+        path = args.report if args.command == "analyze" and args.report else args.file
+        dataset = (loads(path.read_bytes(), lang=args.lang) if path
+                   else load_example(args.example or "demo", lang=args.lang))
         if args.command == "analyze":
             print(json.dumps(_analysis(dataset, args), indent=2, ensure_ascii=False, allow_nan=False))
             return 0
@@ -124,7 +191,9 @@ def main(argv=None):
             from .summary import markdown
             print(markdown(result))
         else:
-            print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+            # A report repeats baseline events for every candidate. Stream the encoded output.
+            json.dump(result, sys.stdout, indent=2, ensure_ascii=False, allow_nan=False)
+            print()
         return int(args.gate and not gate)
     except (OSError, ValueError, RecursionError, OverflowError) as exc:
         print(f"agent-eval: {_diagnostic(exc, args)}", file=sys.stderr)

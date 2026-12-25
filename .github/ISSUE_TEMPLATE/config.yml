@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Discussions · 使用交流
+    url: https://github.com/charles-ycg/agent-eval-studio/discussions
+    about: Ask about a trace, metric or integration. 使用合成数据讨论轨迹、指标和接入。
+  - name: Security policy · 安全说明
+    url: https://github.com/charles-ycg/agent-eval-studio/blob/main/SECURITY.md
+    about: Read how to arrange private reporting. 请先确认私密渠道，勿在工单中披露漏洞。

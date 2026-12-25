@@ -4,9 +4,9 @@
 
 ## First case · 运行首例
 
-Use a source checkout or unpack the source archive and enter the directory containing `pyproject.toml`. Python 3.10+ is sufficient. On Windows replace `python3` with `py -3`. The tests below work offline.
+Clone the [repository](https://github.com/charles-ycg/agent-eval-studio) or unpack its source archive. Enter the directory containing `pyproject.toml`. Python 3.10+ is sufficient. On Windows replace `python3` with `py -3`. The tests below work offline.
 
-进入包含 `pyproject.toml` 的源码根目录。第一条命令验证能通过的任务，第二条验证能定位错误的任务。Windows 可用 `py -3` 代替 `python3`。
+克隆[仓库](https://github.com/charles-ycg/agent-eval-studio)或解压源码包，进入包含 `pyproject.toml` 的源码根目录。第一条命令验证能通过的任务，第二条验证能定位错误的任务。Windows 可用 `py -3` 代替 `python3`。
 
 ```sh
 python3 -m agent_eval score examples/messages.json --summary --gate
@@ -36,7 +36,7 @@ For an offline install, place the wheel under `dist/` and run these commands fro
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index ./dist/agent_eval_studio-0.4.0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index ./dist/agent_eval_studio-0.5.0-py3-none-any.whl
 .venv/bin/agent-eval serve --port 8765 --lang en
 ```
 
@@ -45,9 +45,17 @@ python3 -m venv .venv
 1. Open **Examples** and choose **Parallel pickups**. Use **Import JSON** for your own [input](format.en.md).
 2. Choose **Save dataset** and give this revision a name. Start a task from **Datasets**.
 3. Open the finished report in **History**. A completed task can still fail its checks. Inspect **Breakdown**, the matrix and the events behind each failed rule.
-4. [Export counts only](sharing.md#share-counts-only) for a compact summary. A full report contains raw traces. To rerun, use the dataset input.
+4. [Export counts only](sharing.md#share-counts-only) for a compact summary. A full report contains raw traces. To rerun, choose **Export JSON → Replay input**, then **Import JSON**.
 
-从「打开示例」选择「并行取件」，也可导入[自己的记录](format.md)。保存数据集后从「数据集」发起任务，在「任务历史」查看结果。完成表示任务已执行，是否达标看门禁。重评使用输入，分享统计使用「仅汇总数字」。`--db :memory:` 关闭即清空，需保留记录时省去此参数。
+从「打开示例」选择「并行取件」，也可导入[自己的记录](format.md)。保存数据集后从「数据集」发起任务，在「任务历史」查看结果。完成表示任务已执行，是否达标看门禁。重评时选择「导出 JSON → 可重评的输入」，再选择「导入 JSON」。分享统计可选「仅汇总数字」。`--db :memory:` 关闭即清空，需保留记录时省去此参数。
+
+## Compare two saved runs · 跨任务对比
+
+Save two revisions of the same evaluation and finish a run for each. In **History → Compare runs**, pick one variant per run. Start with the earlier **Reference**. The workbench compares the saved decisions without a model call or a new history entry. Check **Regressed** and **Fixed**, even if the pass rate stayed flat.
+
+同一套题的两版输入分别保存并评测后，打开 **任务历史 → 任务对比**。把旧版设为对照组，新版设为当前组，各选一个配置。工作台沿用原判定，不请求模型、不新增记录。即使通过率没变，也要分别检查「退化」和「修复」。
+
+[Matching rules and HTTP request](reference.md#compare-saved-runs) · [可比条件和接口示例](reference.md#compare-saved-runs)
 
 ## FAQ · 常见问题
 

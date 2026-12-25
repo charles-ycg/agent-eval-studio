@@ -97,7 +97,15 @@ def main():
             name for name in package.namelist() if name.endswith(".dist-info/METADATA")
         )
         meta = BytesParser().parsebytes(package.read(metadata))
-        for asset in ("index.html", "style.css", "logo.svg", "app.js"):
+        for asset in (
+            "index.html",
+            "style.css",
+            "logo.svg",
+            "history.js",
+            "app.js",
+            "replay.js",
+            "replay.css",
+        ):
             package.getinfo("agent_eval/ui/" + asset)
     with TemporaryDirectory() as tmp:
         raw = Path(tmp) / build_meta.build_sdist(tmp)

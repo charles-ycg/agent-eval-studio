@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from agent_eval import evaluate, experiment
+from integrations.langgraph.parallel.run import CHECKS
 
 SAMPLE = Path(__file__).resolve().parents[1] / "integrations/langgraph/parallel/sample.json"
 
@@ -13,6 +14,9 @@ class ParallelPickupTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads(SAMPLE.read_text(encoding="utf-8"))
         self.baseline = self.data["variants"][0]["cases"][0]
+
+    def test_collector_checks_match_the_recording(self):
+        self.assertEqual(CHECKS, self.baseline["checks"])
 
     def test_only_the_receipt_binding_regresses(self):
         variants = self.data["variants"]

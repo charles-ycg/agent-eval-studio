@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Optional local Git hook. See docs/prepush.md for installation."""
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def git(*args):
+    return subprocess.check_output(
+        ["git", *args], stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True
+    ).strip()
+
+
+def scan(commit, **env):
+    result = subprocess.run(
+        [
+            "gitleaks", "git", "--redact=100", "--no-banner", "--log-level=error",
+            "--exit-code=42", "--ignore-gitleaks-allow", "--gitleaks-ignore-path=/dev/null",
+            f"--log-opts=--root -m --text --no-renames --no-ext-diff --no-textconv {commit} --",
+        ],
+        env={**os.environ, **env},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+    )
+    if result.returncode == 42:
+        sys.exit("Push blocked: possible secret in the snapshot or history. See docs/prepush.md.")
+    # Gitleaks 8.30.1 can report a Git read error with exit code zero.
+    if result.returncode or result.stdout or result.stderr:
+        sys.exit("Push blocked: Gitleaks scan failed. See docs/prepush.md.")
+
+
+def main():
+    os.environ.update(GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1")
+    os.environ.setdefault("GITLEAKS_CONFIG_TOML", "[extend]\nuseDefault = true")
+    commits = set()
+    for line in sys.stdin.buffer:
+        fields = line.split()
+        if len(fields) != 4 or not re.fullmatch(rb"[0-9a-f]{40}([0-9a-f]{24})?", fields[1]):
+            sys.exit("Push blocked: invalid Git update.")
+        if fields[0] == b"(delete)" and not int(fields[1], 16):
+            continue
+        commits.add(git("rev-parse", "--verify", fields[1].decode() + "^{commit}"))
+    if not commits:
+        return
+    if git("rev-parse", "--is-shallow-repository") != "false":
+        sys.exit("Push blocked: complete history required. Use a full clone.")
+
+    with TemporaryDirectory() as folder:
+        tip = Path(folder) / "shallow"
+        for commit in commits:
+            # Treat only this tip as a root for a full snapshot, without checking it out.
+            tip.write_text(commit + "\n", encoding="ascii")
+            scan(commit, GIT_SHALLOW_FILE=str(tip))
+            scan(commit)
+
+
+try:
+    main()
+except subprocess.CalledProcessError:
+    sys.exit("Push blocked: cannot resolve a commit. Use refs pointing to commits, not blobs or trees.")
+except OSError:
+    sys.exit("Push blocked: check Git, Gitleaks and the temporary directory. See docs/prepush.md.")

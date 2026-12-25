@@ -1,6 +1,6 @@
 # Python SDK and trace format
 
-[Quick start](../README.md) · [Metrics](metrics.en.md) · [中文](format.md)
+[Quick start](../README.md) · [CLI / SDK / HTTP](reference.md) · [Model APIs](providers.md) · [Metrics](metrics.en.md) · [中文](format.md)
 
 A **case** pairs one recorded run with its checks. Run your agent in Python or [import a trace](#import-an-existing-trace) to see which checks passed and which events explain a failure.
 
@@ -54,6 +54,32 @@ To inspect the events, run `python3 -m agent_eval serve build.json --lang en` an
 
 **Try a regression.** Replace the second argument of `session.call` with `{"build": "latest"}` and rerun both commands. The reply stays the same. The gate exits **1** with `target (fail) #2` and 75 points. Event #2 is the request for the wrong build. Omit `--summary` for the full JSON report.
 
+### Compare two versions
+
+The first implementation creates a new ticket when the user adds a detail. The fix keeps the original ticket. In this offline example the two versions receive the same turns and tool fixtures twice. Verify the event data as well as the gate.
+
+```python
+from agent_eval import experiment, run_matrix
+from agent_eval.support import SCENARIO, support_agent
+
+def factory(config, session):
+    return support_agent(session, reuse_ticket=config["version"] == "fixed")
+
+data = run_matrix([SCENARIO], factory, models=["fixture"],
+                  prompts=["ticket"], versions=["old", "fixed"], repeats=2)
+fixed = experiment(data, lang="en")["reports"][1]
+assert fixed["summary"]["fixed"] == 2
+assert fixed["summary"]["gate"] is True
+
+for row in fixed["rows"]:
+    assert row["change"] == "fixed"
+    assert row["baseline"]["events"][6]["data"]["ticket"] == "NEW"
+    events = row["candidate"]["events"]
+    assert events[2]["data"]["ticket"] == events[6]["data"]["ticket"] == "R-914"
+```
+
+The two receipts appear at events #3 and #7 (Python offsets 2 and 6). Both trials now keep ticket `R-914`. Replace `support_agent` with your own factory to vary model, prompt or version.
+
 ### Connect a real client
 
 Create your client in `factory(session)`. The [runner](../agent_eval/runner.py) creates a fresh session per trial and passes each turn to the same `respond` function. Call your agent there with `turn["text"]` and return its answer as a string. The runner records both automatically.
@@ -62,13 +88,57 @@ Create your client in `factory(session)`. The [runner](../agent_eval/runner.py) 
 - For live tools, instrument the actual call and response with `session.emit("tool", name, arguments, agent="Router")` and `session.emit("result", name, receipt, agent="Worker")`. Include the same call ID on both sides. Verify writes independently, for example by recording a ledger read as an `audit` event.
 - Isolate external state and set timeouts in your adapter. An adapter exception records its type and marks the trace incomplete. To test a code fix, collect a fresh run.
 
+### Link events during capture
+
+`session.emit(kind, name, data, *, agent="main", parents=None, propagated_from=None, recovered_from=None)` returns the event’s **one-based number in this trial**. Automatic user and answer events count too. Numbers continue across turns and restart for each trial. Wait for parallel workers before returning a reply.
+
+Try this offline example. A reader times out at #2, the planner reports the error at #3 and a verifier checks a local ledger at #4. The planner uses that observation at #5. The check tests the final answer at #6.
+
+```python
+from agent_eval import report, run_cases
+
+task = {
+    "id": "A7", "title": "Read stock after a timeout", "group": "Inventory",
+    "turns": [{"text": "A7"}],
+    "checks": [{"id": "units", "label": "Correct stock", "kind": "equals",
+                "where": {"type": "answer"}, "path": "data.text", "value": "3"}],
+}
+
+def factory(session):
+    def respond(turn):
+        timeout = session.emit("error", "timeout", {}, agent="Reader")
+        blocked = session.emit("error", "join", {}, agent="Planner", propagated_from=timeout)
+        units = {"A7": 3}[turn["text"]]
+        audit = session.emit("audit", "ledger", {"status": "ok", "units": units},
+                             agent="Verifier", recovered_from=blocked)
+        session.emit("message", "stock", {"units": units}, agent="Planner", parents=[audit])
+        return str(units)
+    return respond
+
+run = report(run_cases([task], factory), lang="en")["rows"][0]["candidate"]
+assert run["status"] == "pass" and not run["lineage"]["issues"]
+assert [(e["source"], e["target"], e["kind"]) for e in run["lineage"]["edges"]] == [
+    (2, 3, "propagation"), (3, 4, "recovery"), (4, 5, "parent")
+]
+```
+
+- Pass links as keyword arguments. Fields of the same name inside `data` remain payload. Keep `call_id` in `data` to pair requests and receipts independently.
+- Cite distinct earlier events **in this turn** with `parents=[...]`. Omit it or pass `None` or `[]` for no parent links. Only link observed errors. Use `propagated_from` on another error or `recovered_from` on a successful recovery, audit or result, never both.
+- Invalid references such as a previous turn’s number appear in [`lineage.issues`](lineage.md) without interrupting capture. A non-JSON value such as `parents=(2,)` raises `ValueError`. An uncaught adapter exception marks just that trial incomplete and records the exception type.
+
+### Capture a text model
+
+For simple conversations, use [`record`](models.md) with a local or hosted endpoint. [prompts.json](../examples/prompts.json) contains the five required scenario fields, `id`, `title`, `group`, `checks` and `turns`. Each turn contains just a nonblank `text`. The recorder sends user messages and earlier replies from this trial. It keeps checks local. For one request with an optional system instruction use [`chat`](providers.md). Only use a hosted service with explicit permission for the data and charges.
+
+The saved [recorded.json](../examples/recorded.json) is replayable. Run `python3 -m agent_eval score examples/recorded.json --lang en --summary --gate` from source for two passing trials of one question. Import this same file into the workbench. The prompt file and a scored report cannot be replayed as cases.
+
 ## Import an existing trace
 
 Use a nonempty JSON array of cases like `build.json`. Each needs nonblank strings `id`, `title`, `group`, a nonempty `checks` array and **one** trace field below. IDs must be unique within a configuration. Use UTF-8, unique string keys and finite numbers. Encode long business IDs as strings to preserve precision in browsers.
 
 | Trace field | What to supply |
 | --- | --- |
-| [`events`](../integrations/openai_agents/sample.json) | Ordered objects with nonblank `type` and `name`. Optional fields include a nonblank `agent`, a nonnegative integer `turn` and an object `data`. The [OpenAI Agents SDK exporter](../integrations/openai_agents/smoke.py) uses this format. |
+| [`events`](../integrations/openai_agents/sample.json) | Ordered objects with nonblank `type` and `name`. Optional fields include a nonblank `agent`, a nonnegative integer `turn` and an object `data`. The [OpenAI Agents SDK](../integrations/openai_agents/smoke.py), [AutoGen](../integrations/autogen/README.md) and [CrewAI](../integrations/crewai/README.md) examples export this format. |
 | [`messages`](../examples/messages.json) | Text Chat Completions messages. Encode each function's arguments as a JSON object string. Pair each unique call ID with a `tool_call_id` reply. Assistant names populate `agent`. Finish pending tool calls before the next assistant message. System and developer messages are skipped. Function arguments appear under `data.arguments`. |
 | [`langgraph`](../agent_eval/adapters/langgraph.py) | A completed state with `messages`, including interleaved requests within one turn. Check for interruptions before exporting only the message list. |
 | [`agentscope`](../agent_eval/adapters/agentscope.py) | Exported message dictionaries. Consecutive text blocks within a message count as one reply. Tool calls and results remain distinct. |
@@ -76,9 +146,13 @@ Use a nonempty JSON array of cases like `build.json`. Each needs nonblank string
 
 Finish streaming and pair outstanding calls before importing framework messages. For partial observations use native events and set `"complete": false` on the case. The default is `true`. Only rely on a forbidden-action check if your recorder covers that tool.
 
-For a visual replay, run `python3 -m agent_eval serve`, open the [English workbench](http://127.0.0.1:8765/?lang=en) and choose **Import JSON**. Use **Edit & rescore → Download input JSON** for a replayable file. **Export JSON → Report with full traces** downloads the scored experiment in its original configuration order. **Counts only** omits names and traces. Use the CLI for files over 2 MiB.
+For a visual replay, run `python3 -m agent_eval serve`, open the [English workbench](http://127.0.0.1:8765/?lang=en) and choose **Import JSON**. Use **Export JSON → Replay input** to download the input for another run. **Full report with traces** downloads the scored experiment in its original configuration order. **Counts only** omits names and traces. Import a full current-version report for [read-only review](sharing.md#review-saved-judgments). For files over 2 MiB, use `analyze --report FILE` to keep recorded verdicts or `analyze FILE` to score replay inputs offline.
 
 **Language.** Use `--lang en` on `score`, `compare` and `analyze` for English local check explanations, default configuration names and the English `handoff` example. In Python, pass `lang="en"` to `evaluate`, `report`, `experiment` or `load_example`. Imported text, explicit names, other examples and judge responses retain their language. Some event names and validation errors remain Chinese. Match inputs and answers by `type`.
+
+### Link events in one run
+
+Each side in a new report includes [`lineage`](lineage.md). Give each call its own `data.call_id` and copy that ID to the corresponding receipt. For explicit dependencies, add `parents` beside `type`, with distinct one-based indices of earlier events in that turn. Use `propagated_from` or `recovered_from` only for an observed error link. Missing IDs and invalid references appear in `issues`. The links identify events to inspect without changing checks or proving cause.
 
 ### Build a custom dataset
 
@@ -88,9 +162,9 @@ For a visual replay, run `python3 -m agent_eval serve`, open the [English workbe
 
 ## Write checks
 
-Each check needs `id`, `label` and `kind`. Optional common fields are `owner`, `weight`, `required` and `critical`. Deterministic checks accept only these fields and the options in their row below. A typo such as `alll` for `before.all` stops validation before scoring. Keep notes on the case. Custom `judge` callbacks can read additional check metadata.
+Each check needs a unique `id` within its case, a readable `label` and a `kind`. Optional common fields are `owner`, `weight`, `required` and `critical`. Deterministic checks accept only these fields and the options in their row below. A typo such as `alll` for `before.all` stops validation before scoring. Keep notes on the case. Custom `judge` callbacks can read additional check metadata. The top-level check keys `status`, `reason` and `evidence` are reserved for output. Use `expected_status` for your own expectation. If an earlier report overwrote one of these names, rename it in the original rule, update the callback and rescore the original traces.
 
-Give each check a unique `id` within its case, a readable `label` and a `kind`. Use `owner` to group requirements by role. The event's `agent` identifies the observed actor.
+Use `owner` to group requirements by role. The event's `agent` identifies the observed actor.
 
 Selectors such as `where` and `then` are nonempty objects. All fields must match. Dot paths traverse object keys, as in `data.arguments.build`. Equality distinguishes `true`, `1`, `1.0` and `"1"`, including inside arrays and objects.
 
@@ -114,6 +188,8 @@ Selectors such as `where` and `then` are nonempty objects. All fields must match
 For ambiguous partial records, joint matching stops after 65,536 attempts plus eight per pending event. If that limit prevents a decision, the result is `unknown` and blocks the gate. Capture the missing IDs before rerunning.
 
 **Partial order.** Suppose a known pickup receipt and another receipt missing its role both come before the reply. All possible pickup receipts precede the reply, so `before` with `all: true` passes. Move the unlabeled receipt after the reply and the same check becomes `unknown`.
+
+**Can an incomplete label hide a failed handoff?** A complete trace contains one tool request with a missing agent and no receipt. Even if the agent were correct, the receipt would still be missing, so the chain fails. If the request and its matching receipt are present and only the agent is missing, the verdict can be `unknown`. Use `complete: false` when capture stopped early.
 
 **Missing evidence.** On a complete, nonempty trace with no lookup, `exists` fails and `equals` on the lookup argument is `unknown`. Empty traces, ambiguous chain steps and missing keys can leave a check undecidable. A proven violation still counts. Check `rows[i].candidate.checks[j].reason` and `evidence`. Numbers start at 1 in that side's normalized `events`, so one source message may span several events. An empty evidence list means there is no event to cite.
 
@@ -197,7 +273,11 @@ With `--gate`, **0** means all gated cases passed, **1** means at least one did 
 
 Each variant needs a unique nonblank name and a nonempty case list. Optional strings `model`, `prompt` and `version` describe the run. The first variant is the baseline. `variants[i]` and `reports[i]` refer to the same run.
 
-Studio [aligns cases](../agent_eval/alignment.py) by ID. Every configuration must have the same IDs. For each ID, keep `group`, `scenario_id` (default `id`), `trial` (default 1) and ordered checks identical. Titles must match for cases with a `judge` check. All complete runs of a case must agree on the ordered user events' `turn` (default 1) and `data`.
+Studio [aligns cases](../agent_eval/alignment.py) by ID. Every configuration must have the same IDs. For each ID, keep `group`, `scenario_id` (default `id`), `trial` (default 1) and ordered checks identical after applying defaults. Titles must match for cases with a `judge` check.
+
+- **Complete runs** must agree exactly on the ordered sequence of user events' `turn` (default 1) and `data`. This applies across all complete runs, even if the baseline was interrupted.
+- **Interrupted runs** can omit messages and fields. For a known turn with a complete reference, recorded user messages must match an ordered subsequence within that turn. Conflicting common fields, including different JSON types, prevent comparison. Only assign an omitted turn to 1 if the complete reference has user messages exclusively in turn 1. Without a complete reference for a turn, fragments may be disjoint. Studio does not match them by position. Two interrupted runs remain inconclusive. Record explicit turn numbers.
+- **Counting** keeps interrupted runs in overall totals and in each paired usage field measured on both sides. The pair is `inconclusive` and excluded from comparable pairs, fixes and regressions.
 
 ```sh
 python3 -m agent_eval score --example handoff --lang en --summary
@@ -206,7 +286,7 @@ python3 -m agent_eval analyze --example handoff --lang en
 
 The candidate passes 2/5. Four pairs are comparable, with one fix and two regressions. Incomplete or unknown cases make a pair `inconclusive`. A `fail` becoming `critical` counts as a regression without losing a pass.
 
-CLI `analyze` scores inputs offline and compares the first and last configurations by default. Choose a different pair with `--baseline NAME --candidate NAME`. Use Python's `analyze(report)` to reuse scored verdicts, including judge decisions. `compare_reports` takes the candidate side of each report.
+CLI `analyze` scores inputs offline and compares the first and last configurations by default. Choose a different pair with `--baseline NAME --candidate NAME`. Use `analyze --report FILE` or Python's `analyze(report)` to reuse scored verdicts, including judge decisions. `compare_reports` takes the candidate side of each report.
 
 ```python
 from agent_eval import analyze, compare_reports, experiment, load_example
@@ -218,11 +298,31 @@ assert stats["passed"] == 2 and stats["paired"]["comparable"] == 4
 
 `groups` and `owners` break down results by task category and role. `covered` counts complete traces with no unresolved checks. See [metrics](metrics.en.md) for paired statistics and repeats. Optional case-level `usage` accepts measured nonnegative `duration_ms` and `cost_usd`, plus nonnegative integers `model_calls`, `input_tokens` and `output_tokens`.
 
+### Compare a single agent with a team
+
+Of the seven built-in examples, `score` accepts `demo`, `handoff` and `support`. Use `compare` or `analyze` for those plus `team`, `order`, `swarm` and `retry`. Run the following offline, or select **Examples → Single vs. team**. Choose `parallel` explicitly in the CLI because the last configuration reverses answer options.
+
+```sh
+python3 -m agent_eval analyze --example team --baseline single --candidate parallel --lang en
+```
+
+Read [`team_value`](value.md) for candidate minus baseline. Both passed 2/12. The team gained one pass and lost another, using 24 extra model requests. The overall `delta_pp` includes all runs. The nested `paired.delta_pp` uses comparable pairs only. In Python, call `team_value(pair)` separately from `analyze(pair)`.
+
+```python
+from agent_eval import compare_reports, experiment, load_example, team_value
+
+single, serial, parallel = experiment(load_example("team"))["reports"][:3]
+value = team_value(compare_reports(single, parallel))
+assert value["delta"] == 0 and value["usage"]["model_calls"]["delta"] == 24
+```
+
+See [team API capture](team-api.md) for a new run against one configured endpoint. [`record`](models.md) sums request times and token counts only for fields reported on every turn of a complete trial. For your own adapters, measure usage across the entire run. Omit unmeasured costs.
+
 ## Add a judge
 
 Add a check such as `{"id":"ground","label":"Supported reply","kind":"judge","rubric":"Is every claim supported by the build receipt?"}`. Pass `judge=fn` to `evaluate`, `report` or `experiment`. The callback receives the normalized case and check. Return a boolean decision, nonblank reason and at least one valid event number, for example `{"pass":true,"reason":"The reply matches the receipt.","evidence":[3,4]}`.
 
-Only enable the CLI's remote judge after reviewing [data handling](../SECURITY.md). Set `EVAL_JUDGE_URL` to the full HTTPS endpoint ending in `/chat/completions`, plus `EVAL_JUDGE_MODEL` and `EVAL_JUDGE_KEY`. Add `--judge` to `score` or `compare`. **Each judge check on a complete, nonempty trace sends the case title, rubric and all normalized events**, including tool arguments and results, for every scored configuration. The built-in prompt asks for a Chinese reason. Missing judges, failed requests and invalid verdicts yield `unknown`. The workbench and CLI `analyze` never call the remote judge.
+Only enable the CLI's remote judge with explicit approval for the [data](../SECURITY.md), destination and cost. Set `EVAL_JUDGE_URL` to the full HTTPS endpoint ending in `/chat/completions`, plus `EVAL_JUDGE_MODEL` and `EVAL_JUDGE_KEY`. Add `--judge` to `score` or `compare`. **Each judge check on a complete, nonempty trace sends the case title, rubric and all normalized events**, including tool arguments and results, for every scored configuration. The built-in prompt asks for a Chinese reason. Missing judges, failed requests and invalid verdicts yield `unknown`. The workbench and CLI `analyze` never call the remote judge.
 
 ## Extend the evaluation
 
@@ -264,8 +364,10 @@ assert evaluate(case, judge=within_stock, lang="en")["status"] == "unknown"
 
 For multiple cases use `report(cases, judge=within_stock)`, or use `experiment(data, judge=within_stock)` for multiple configurations. The callback receives every applicable `judge` check. Dispatch by `check["id"]` if you mix checks. The callback runs only in your Python process. Saved input JSON contains the rule definition. The workbench cannot run that function on replay.
 
+Put a custom judge’s target, threshold and rubric version in its `judge` check. The alignment step compares the check definition. It cannot detect a changed target stored only in a callback or in extra case metadata.
+
 ### Add trials, frameworks or native checks
 
-- Use `run_cases(..., repeats=3)` for fresh trials. Missing, duplicate or uneven trials yield `reliability.reason = "unbalanced_trials"`. A change in group, checks after applying defaults, judge title or recorded user inputs across complete trials of the same scenario yields `inconsistent_trials`. Both omit the aggregate reliability rates. For model, prompt and version combinations, [`run_matrix`](../agent_eval/experiments.py) calls `factory(config, session)`. Your factory resolves those labels to actual clients and behavior.
+- Use `run_cases(..., repeats=3)` for fresh trials. Missing, duplicate or uneven trials yield `reliability.reason = "unbalanced_trials"`. A change in group, checks after applying defaults, judge title or a conflict in recorded user inputs under the [alignment rules](#compare-and-analyze-runs) yields `inconsistent_trials`. Both omit the aggregate reliability rates. For model, prompt and version combinations, [`run_matrix`](../agent_eval/experiments.py) calls `factory(config, session)`. Your factory resolves those labels to actual clients and behavior.
 - For a new framework, start by exporting native events. To support another trace field, register a decoder in [adapters](../agent_eval/adapters/__init__.py) and preserve call IDs, turns and order.
 - For a new check, update validation and scoring in [rules.py](../agent_eval/rules.py). Reuse the [selectors](../agent_eval/selectors.py) and add offline tests for pass, fail and missing evidence. See [Contributing](../CONTRIBUTING.md).

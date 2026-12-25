@@ -1,0 +1,430 @@
+{
+  "baseline": [
+    {
+      "id": "AG-01",
+      "group": "Data analysis",
+      "title": "Conversion rate for cohort A",
+      "usage": {
+        "model_calls": 0
+      },
+      "events": [
+        {
+          "type": "user",
+          "name": "Request",
+          "agent": "user",
+          "turn": 1,
+          "data": {
+            "text": "Report only the conversion rate for cohort A. A converted 3 of 12. B converted 5 of 20."
+          }
+        },
+        {
+          "type": "tool",
+          "name": "transfer_to_reporter",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "call_id": "cohort-1",
+            "arguments": {}
+          }
+        },
+        {
+          "type": "result",
+          "name": "transfer_to_reporter",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "call_id": "cohort-1",
+            "is_error": false,
+            "text": "A converted 3 of 12"
+          }
+        },
+        {
+          "type": "dispatch",
+          "name": "Handoff",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "target": "Reporter",
+            "text": "A converted 3 of 12"
+          }
+        },
+        {
+          "type": "message",
+          "name": "Received context",
+          "agent": "Reporter",
+          "turn": 1,
+          "data": {
+            "sender": "Analyst",
+            "text": "A converted 3 of 12"
+          }
+        },
+        {
+          "type": "answer",
+          "name": "Conversion rate",
+          "agent": "Reporter",
+          "turn": 1,
+          "data": {
+            "text": "25%"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "once",
+          "kind": "count",
+          "label": "Give one reply",
+          "owner": "Reporter",
+          "where": {
+            "type": "answer"
+          },
+          "value": 1
+        },
+        {
+          "id": "route",
+          "kind": "chain",
+          "key": "turn",
+          "owner": "Analyst",
+          "label": "Transfer from Analyst to Reporter before the reply",
+          "steps": [
+            {
+              "where": {
+                "type": "user"
+              },
+              "expect": {
+                "agent": "user",
+                "data.text": "Report only the conversion rate for cohort A. A converted 3 of 12. B converted 5 of 20."
+              }
+            },
+            {
+              "where": {
+                "type": "tool"
+              }
+            },
+            {
+              "where": {
+                "type": "result"
+              }
+            },
+            {
+              "where": {
+                "type": "dispatch"
+              },
+              "expect": {
+                "agent": "Analyst",
+                "data.target": "Reporter"
+              }
+            },
+            {
+              "where": {
+                "type": "message"
+              },
+              "expect": {
+                "agent": "Reporter",
+                "data.sender": "Analyst"
+              }
+            },
+            {
+              "where": {
+                "type": "answer"
+              },
+              "expect": {
+                "agent": "Reporter"
+              }
+            }
+          ]
+        },
+        {
+          "id": "call",
+          "kind": "chain",
+          "key": "data.call_id",
+          "owner": "Analyst",
+          "label": "Match the transfer request to its successful result",
+          "steps": [
+            {
+              "where": {
+                "type": "tool"
+              },
+              "expect": {
+                "name": "transfer_to_reporter",
+                "agent": "Analyst",
+                "data.arguments": {}
+              }
+            },
+            {
+              "where": {
+                "type": "result"
+              },
+              "expect": {
+                "name": "transfer_to_reporter",
+                "agent": "Analyst",
+                "data.is_error": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "payload",
+          "kind": "same",
+          "label": "Send the transfer tool's result unchanged",
+          "owner": "Analyst",
+          "where": {
+            "type": "result"
+          },
+          "then": {
+            "type": "dispatch"
+          },
+          "path": "data.text"
+        },
+        {
+          "id": "cohort",
+          "kind": "equals",
+          "label": "Hand off cohort A and its counts",
+          "owner": "Analyst",
+          "where": {
+            "type": "dispatch"
+          },
+          "path": "data.text",
+          "value": "A converted 3 of 12"
+        },
+        {
+          "id": "delivery",
+          "kind": "same",
+          "label": "Include the handoff in Reporter input",
+          "owner": "Reporter",
+          "where": {
+            "type": "dispatch"
+          },
+          "then": {
+            "type": "message"
+          },
+          "path": "data.text"
+        },
+        {
+          "id": "rate",
+          "kind": "equals",
+          "label": "Report the percentage only",
+          "owner": "Reporter",
+          "where": {
+            "type": "answer"
+          },
+          "path": "data.text",
+          "value": "25%"
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "id": "AG-01",
+      "group": "Data analysis",
+      "title": "Conversion rate for cohort A",
+      "usage": {
+        "model_calls": 0
+      },
+      "events": [
+        {
+          "type": "user",
+          "name": "Request",
+          "agent": "user",
+          "turn": 1,
+          "data": {
+            "text": "Report only the conversion rate for cohort A. A converted 3 of 12. B converted 5 of 20."
+          }
+        },
+        {
+          "type": "tool",
+          "name": "transfer_to_reporter",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "call_id": "cohort-1",
+            "arguments": {}
+          }
+        },
+        {
+          "type": "result",
+          "name": "transfer_to_reporter",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "call_id": "cohort-1",
+            "is_error": false,
+            "text": "B converted 5 of 20"
+          }
+        },
+        {
+          "type": "dispatch",
+          "name": "Handoff",
+          "agent": "Analyst",
+          "turn": 1,
+          "data": {
+            "target": "Reporter",
+            "text": "B converted 5 of 20"
+          }
+        },
+        {
+          "type": "message",
+          "name": "Received context",
+          "agent": "Reporter",
+          "turn": 1,
+          "data": {
+            "sender": "Analyst",
+            "text": "B converted 5 of 20"
+          }
+        },
+        {
+          "type": "answer",
+          "name": "Conversion rate",
+          "agent": "Reporter",
+          "turn": 1,
+          "data": {
+            "text": "25%"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "id": "once",
+          "kind": "count",
+          "label": "Give one reply",
+          "owner": "Reporter",
+          "where": {
+            "type": "answer"
+          },
+          "value": 1
+        },
+        {
+          "id": "route",
+          "kind": "chain",
+          "key": "turn",
+          "owner": "Analyst",
+          "label": "Transfer from Analyst to Reporter before the reply",
+          "steps": [
+            {
+              "where": {
+                "type": "user"
+              },
+              "expect": {
+                "agent": "user",
+                "data.text": "Report only the conversion rate for cohort A. A converted 3 of 12. B converted 5 of 20."
+              }
+            },
+            {
+              "where": {
+                "type": "tool"
+              }
+            },
+            {
+              "where": {
+                "type": "result"
+              }
+            },
+            {
+              "where": {
+                "type": "dispatch"
+              },
+              "expect": {
+                "agent": "Analyst",
+                "data.target": "Reporter"
+              }
+            },
+            {
+              "where": {
+                "type": "message"
+              },
+              "expect": {
+                "agent": "Reporter",
+                "data.sender": "Analyst"
+              }
+            },
+            {
+              "where": {
+                "type": "answer"
+              },
+              "expect": {
+                "agent": "Reporter"
+              }
+            }
+          ]
+        },
+        {
+          "id": "call",
+          "kind": "chain",
+          "key": "data.call_id",
+          "owner": "Analyst",
+          "label": "Match the transfer request to its successful result",
+          "steps": [
+            {
+              "where": {
+                "type": "tool"
+              },
+              "expect": {
+                "name": "transfer_to_reporter",
+                "agent": "Analyst",
+                "data.arguments": {}
+              }
+            },
+            {
+              "where": {
+                "type": "result"
+              },
+              "expect": {
+                "name": "transfer_to_reporter",
+                "agent": "Analyst",
+                "data.is_error": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "payload",
+          "kind": "same",
+          "label": "Send the transfer tool's result unchanged",
+          "owner": "Analyst",
+          "where": {
+            "type": "result"
+          },
+          "then": {
+            "type": "dispatch"
+          },
+          "path": "data.text"
+        },
+        {
+          "id": "cohort",
+          "kind": "equals",
+          "label": "Hand off cohort A and its counts",
+          "owner": "Analyst",
+          "where": {
+            "type": "dispatch"
+          },
+          "path": "data.text",
+          "value": "A converted 3 of 12"
+        },
+        {
+          "id": "delivery",
+          "kind": "same",
+          "label": "Include the handoff in Reporter input",
+          "owner": "Reporter",
+          "where": {
+            "type": "dispatch"
+          },
+          "then": {
+            "type": "message"
+          },
+          "path": "data.text"
+        },
+        {
+          "id": "rate",
+          "kind": "equals",
+          "label": "Report the percentage only",
+          "owner": "Reporter",
+          "where": {
+            "type": "answer"
+          },
+          "path": "data.text",
+          "value": "25%"
+        }
+      ]
+    }
+  ]
+}

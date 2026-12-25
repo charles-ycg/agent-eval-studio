@@ -1,137 +1,126 @@
 # Contributing · 参与贡献
 
-[SDK and trace format](docs/format.en.md) · [Metrics](docs/metrics.en.md) · [CI](.github/workflows/test.yml) · [使用手册](项目总览.md)
+[Issues](https://github.com/charles-ycg/agent-eval-studio/issues) · [Discussions](https://github.com/charles-ycg/agent-eval-studio/discussions) · [SDK and traces](docs/format.en.md) · [Metrics](docs/metrics.en.md) · [使用手册](项目总览.md) · [Maintainer](MAINTAINERS.md)
 
-English and Chinese are welcome. A reproducible report or review is useful even without a code change. Follow the [code of conduct](CODE_OF_CONDUCT.md).
+English and Chinese are welcome. A reproducible counterexample, a documentation correction or a review helps even without code. Use synthetic data and follow the [code of conduct](CODE_OF_CONDUCT.md). Keep vulnerability details out of shared threads and follow the [security policy](SECURITY.md).
 
-中文指引：可从复现误判、补回归测试或完善示例开始。请提供最小合成数据、运行步骤、预期结论和证据编号。安全问题请[私下报告](SECURITY.md)。
+欢迎用中文或英文参与。初次贡献可从下方乱序回执测试开始。报告误判时请附最小合成输入、运行步骤、预期结论和证据编号。安全问题请先[确认私密渠道](SECURITY.md)。
 
 ## First contribution
 
-Try a regression test for a mismatched **last** receipt in [the pickup tests](tests/test_handoff.py). Run from a source checkout with Python 3.10+. No API key, model or external framework is needed.
+[Good first issue #1](https://github.com/charles-ycg/agent-eval-studio/issues/1) asks what happens when the **last** pickup receipt carries the wrong return ID. Check the issue for ongoing work. You can reproduce it offline from the source root with Python 3.10+ and the standard library.
 
 ```sh
-python3 -m agent_eval score --example handoff --lang en --summary
-python3 -m unittest tests.test_handoff -v
+python3 -B -m agent_eval score --example handoff --lang en --summary
+python3 -B -m unittest tests.test_handoff -v
 ```
 
-1. Start with the candidate for `HO-02` from `load_example("handoff", lang="en")`. Confirm it passes with receipts in reverse order.
-2. In a fresh copy, set `case["events"][4]["data"]["order_id"]` to `"R-42"`. Keep the call ID unchanged. Run `report([case])`. The `binding` check should fail with evidence `[2, 5]`. Event numbers start at 1.
-3. In another clean copy, remove that same field. Expect `unknown` with evidence `[5]`. Add both assertions to the test suite and rerun the commands above. Keep the built-in demo unchanged.
+Look for `binding (fail) #2 #4` on `HO-01`. In `HO-02`, the two receipts arrive in reverse order but both match. Start from that passing case.
 
-Check for overlapping work before starting. If that case is covered, pick another small task from the [roadmap](ROADMAP.md).
+```python
+from agent_eval import load_example, report
+
+cases = load_example("handoff", lang="en")["candidate"]
+case = next(c for c in cases if c["id"] == "HO-02")
+receipt = case["events"][4]["data"]
+# Make one change here, then rerun from a fresh load for each row.
+run = report([case])["rows"][0]["candidate"]
+check = next(c for c in run["checks"] if c["id"] == "binding")
+print(run["status"], check["evidence"])
+```
+
+| Change to event #5 / 最后一张回执 | Case status / 用例结论 | `binding` evidence / 证据 |
+| --- | --- | --- |
+| Keep the original / 保持原样 | `pass` | `[2, 3, 4, 5]` |
+| `receipt["order_id"] = "R-42"` | `fail` | `[2, 5]` |
+| `del receipt["order_id"]` | `unknown` | `[5]` |
+
+Add a regression test to [tests/test_handoff.py](tests/test_handoff.py) and rerun the two commands. Keep the first receipt, call IDs and built-in fixture unchanged. If the test already exists, pick a task from the [roadmap](ROADMAP.md).
+
+在源码根目录运行上面的命令。每次重新加载 `HO-02`，只修改第 5 个事件的退货单号。请求和回执仍能按调用编号关联，但错单应判失败，缺字段应判证据不足。只补测试，保留原示例。
 
 ## Feedback and labels
 
-When the repository issue tracker is available, search for an existing report, then use the matching template. If it is unavailable, include the same information with a proposed patch or share it through a public contact the [maintainer](MAINTAINERS.md) provides. Keep vulnerabilities and personal concerns private.
+Repository links require access while the project is private. Search Issues first. For usage help, try Discussions. If working from a source archive, use the linked templates to prepare a local report.
 
-| Feedback | Suggested triage label |
-| --- | --- |
-| [Unexpected result](.github/ISSUE_TEMPLATE/bug_report.md) | `bug` |
-| [New behavior or adapter](.github/ISSUE_TEMPLATE/feature_request.md) | `enhancement` |
-| [Usage or interpretation question](.github/ISSUE_TEMPLATE/question.md) | `question` |
-| Documentation correction | `documentation` |
-
-Maintainers can use `good first issue` for a small task with a reproducible check and `help wanted` for work open to volunteers. Labels are optional. If they are unavailable, describe the topic in the title.
+| Topic | What to include | Suggested label |
+| --- | --- | --- |
+| [Unexpected result](.github/ISSUE_TEMPLATE/bug_report.md) | Expected and actual verdicts, configuration pair, case, check and event numbers | `bug` |
+| [New check or adapter](.github/ISSUE_TEMPLATE/feature_request.md) | A small example and the compatibility impact | `enhancement` |
+| [Usage question](.github/ISSUE_TEMPLATE/question.md) | A command or workbench action and what you tried | `question` |
+| Documentation correction | Page, section and the command you verified | `documentation` |
 
 ## Offline checks · 离线验证
 
-Run the relevant checks from the repository root with Python 3.10+ and the standard library.
+Pick the checks that match your change. These commands use local fixtures, mock responses and loopback servers. No model or API key is required.
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 -m agent_eval score examples/messages.json --summary --gate
-python3 -m agent_eval score --summary
-python3 -m agent_eval compare agent_eval/swarm.json --summary
-python3 -m agent_eval compare agent_eval/order.json --summary
-python3 -m agent_eval score --example handoff --lang en --summary
-python3 -m agent_eval analyze --example order --baseline ORDER-03 --candidate ORDER-04 --lang en
-python3 -m agent_eval score integrations/openai_agents/sample.json --summary --gate
-python3 -B -m benchmarks.tool_handoff.run
-python3 -B -m benchmarks.interleaving.run
+python3 -B -m unittest tests.test_lineage tests.test_value tests.test_models tests.test_record tests.test_judge -v
+python3 -B -m agent_eval score examples/messages.json --summary --gate
+python3 -B -m agent_eval analyze --example team --baseline single --candidate parallel --lang en
+python3 -B -m agent_eval analyze --example order --baseline ORDER-03 --candidate ORDER-04 --lang en
+python3 -B -m agent_eval score integrations/autogen/sample.json --lang en --summary
+python3 -B -m agent_eval score integrations/crewai/sample.json --lang en --summary
 ```
 
-| 样例 / Fixture | 预期结果 / Expected result |
+| Fixture / 样例 | Expected result / 预期结果 |
 | --- | --- |
-| [messages.json](examples/messages.json) | 门禁通过，退出码 0 / Gate passes, exit code 0 |
-| [demo.json](agent_eval/demo.json) | 两条退化、一条修复 / Two regressions and one fix. `QA-01` shows `environment (fail) #2` |
-| [swarm.json](agent_eval/swarm.json) | 8 组配置，每组 8 题 / Eight configurations of eight tasks. `SWARM-08` passes 7/8 |
-| [handoff](agent_eval/handoff.py) | `HO-01` 的 11 项检查只有 1 项失败，90.91 分 / One of 11 checks fails. Look for `binding (fail) #2 #4` in the per-case summary |
-| [order](agent_eval/order.json) | `ORDER-03 → ORDER-04` 修复 4 题，退化 3 题 / Check `paired.fixed == 4` and `paired.regressed == 3` |
-| [OpenAI Agents SDK](integrations/openai_agents/README.md) | 回放已存交接，全部通过 / Replay the saved handoff. All checks pass |
+| [Messages](examples/messages.json) | `CHAT-01` passes, exit 0 / 门禁通过 |
+| [Team](docs/value.md) | Both pass 2/12. Parallel gains one and loses one / 单体和并行各通过 2 题，修复和退化各 1 题 |
+| [Order](integrations/swarm/order.md) | Four fixes and three regressions / 修复 4 题，退化 3 题 |
+| [AutoGen](integrations/autogen/README.md) | `AG-01` shows `cohort (fail) #4` / 交接给了错误组别 |
+| [CrewAI](integrations/crewai/README.md) | `CR-01` shows `handoff (fail) #2 #4` / 交接的研究记录有误 |
 
-[工单交接](benchmarks/tool_handoff/README.md)重算 12 条样例的本项目评分，读取已存的外部评分。[并发回执](benchmarks/interleaving/README.md)用 648 条轨迹对照配对方式。两条命令均可离线运行。
+For `score` or `compare`, adding `--gate` returns 1 on a blocked gate. Invalid inputs return 2. To rerun the [interleaving](benchmarks/interleaving/README.md) and [tool handoff](benchmarks/tool_handoff/README.en.md) comparisons offline, use `python3 -B -m benchmarks.interleaving.run` and `python3 -B -m benchmarks.tool_handoff.run`. The latter reads saved external scores.
 
-The [tool handoff comparison](benchmarks/tool_handoff/README.en.md) rescores 12 fixtures locally and reads saved external results. The [interleaving benchmark](benchmarks/interleaving/README.md) checks 648 traces. Both commands run offline.
+以上命令只回放样本或使用模拟响应和本机服务。测试新模型协议时沿用[本机测试](tests/test_models.py)，避免调用付费接口。使用 `score` 或 `compare` 时，加 `--gate` 后门禁拦截返回 1，输入错误返回 2。
 
 ## Workbench · 工作台
 
+The UI tests need Node.js 24+. The workbench itself runs with Python.
+
 ```sh
-node --test tests/workbench.test.cjs
-python3 -m agent_eval serve --db :memory: --lang en
+node --test tests/workbench.test.cjs tests/replay.test.cjs
+python3 -B -m agent_eval serve --db :memory: --lang en
 ```
 
-前端回归测试使用 Node 24+ 内置测试工具，工作台本身无需 Node。无已完成任务时默认打开[并行取件](http://127.0.0.1:8765/?example=handoff)。点 **打开示例** 可选六组任务。用键盘和鼠标各走一遍改动流程，切换语言前先保存。
+Open [Single vs. team](http://127.0.0.1:8765/?example=team&lang=en) or choose one of [seven examples](docs/demo.md) under **Examples**. Try keyboard and pointer input in both languages. Switching languages reloads the page. Save edits first. Temporary history disappears on exit.
 
-The frontend tests use the built-in Node 24+ test runner. The workbench itself runs without Node. Open [Parallel pickups](http://127.0.0.1:8765/?example=handoff&lang=en) or select one of six **Examples**. Test keyboard and pointer input. Switching languages reloads the page. Check English UI labels, pickup data and live local rule explanations. Imported text, other fixture content, saved reports and validation errors keep their original language.
-
-| 操作 / Action | 预期结果 / Expected result |
+| Action / 操作 | Expected result / 预期结果 |
 | --- | --- |
-| **并行取件 → 分组分析 → Dispatcher** | 定位角色检查项 / **Breakdown → Dispatcher** opens `HO-01` at `binding` |
-| **协作示例 → QA-01 → 候选版 `#2`** | 焦点落在候选版的错误委派上 / Focus moves to the candidate’s incorrect handoff |
-| **Swarm 回放 → SWARM-07 → SWARM-08** | `SW-06` 是唯一修复 / Only `SW-06` is fixed |
-| **⇄ → 导出 JSON → 原报告（含完整轨迹）** | `SW-06` 显示退化。原始门禁、导出的报告不变 / `SW-06` regresses in the reverse view. The original gate and export stay unchanged |
-| **路由退化回放 → ORDER-03 → ORDER-04** | 4 条修复，3 条退化 / Four fixes and three regressions |
-| **退化 → 实验矩阵 → RT-03** | 显示 3 条退款用例，点击后回到逐例排查，100 → 40 分 / Three refund cases remain. Select one to inspect both answers |
-| **当前组的证据 #2 → 双轨对照** | 第 2 步是物流交接，未命中预期退款工具 / The model chose shipping for a refund |
-| **搜索 RT-16 → 清除筛选** | 空结果后恢复 16 题，配置不变 / Clearing the empty result restores all 16 cases in the same pair |
-| **运行预约脚本 → RETRY-03** | 末组通过，原始门禁未通过 / The last configuration passes. Two candidates fail their gates |
+| **Single vs. team** → `single` → `parallel` | `CODE-2` fixed, `NOTE-1` regressed / 修复和退化各一题 |
+| **Parallel pickups** → `HO-01` → **Collaboration replay** | Follow #2 → #4 and inspect the return IDs / 跟随关联核对两张不同退货单 |
+| **Parallel pickups** → `HO-03` | Receipt #5 has no call ID / 第 5 个事件缺调用编号，不能按邻近顺序补连 |
+| **Swarm replay** → `SWARM-07` → `SWARM-08` → **⇄** | `SW-06` changes from fixed to regressed. The original export stays unchanged / 互换后修复变退化，原报告不变 |
+| **Routing regression** → `ORDER-03` → `ORDER-04` → **Matrix** | Four fixes and three refund regressions / 4 题修复，3 题退款用例退化 |
 
-## Packaging · 构建与安装
-
-可选依赖用于 pytest 和打包。分发前在源码目录外验证安装后的命令行。
-
-Use a virtual environment for pytest and packaging. Verify the installed CLI outside the source tree.
-
-```sh
-python3 -m venv .venv/dev
-.venv/dev/bin/python -m pip install '.[test]'
-.venv/dev/bin/python -m pytest examples/pytest_gate.py --junitxml=results.xml
-.venv/dev/bin/python -m pip wheel . --no-deps -w dist
-cli="$PWD/.venv/dev/bin/agent-eval"
-(
-  cd "${TMPDIR:-/tmp}" || exit 2
-  "$cli" score --summary
-  status=0
-  "$cli" score --example handoff --lang en --summary --gate || status=$?
-  test "$status" -eq 1
-)
-```
+前端测试需要 Node.js 24+。工作台启动后可从「打开示例」选择 7 组内置实验。请用键盘和鼠标分别复测改动，中英文切换前先保存，内存数据库退出后清空。
 
 ## Full verification · 完整验收
 
-Use a fresh Python 3.13 environment at the source root with Node.js 24 or later. The runtime itself needs neither Node nor any of the following tools.
+From the source root, use a fresh Python 3.13 environment and Node.js 24+. These POSIX shell commands install the project, test tools and [documentation dependencies](docs/site.md). Reinstall the project after source changes so the installed CLI matches the checkout.
 
 ```sh
+python3 -m venv .venv/dev
+. .venv/dev/bin/activate
 python -m pip install '.[test]' coverage==7.13.4 ruff==0.17.8
+python -m pip install -r docs/requirements-site.txt
+python -m ruff format --check scripts
 python scripts/quality.py
 ```
 
-The [CI checks](.github/workflows/test.yml) run the Python and UI suites, Ruff checks, a pytest gate and smoke tests outside the checkout. See `reports/quality/` for branch coverage and JUnit results. [Build release files](docs/distribution.md) separately from a clean source tree.
+Review the [tests](tests/) and inspect the output for skips. Some [hook tests](tests/test_pre_push.py) require Git and Gitleaks. [Quality checks](scripts/quality.py) exercise the Python suite, UI, pytest gate and installed CLI outside the checkout. See `reports/quality/` for coverage and JUnit results. The [workflow](.github/workflows/test.yml) also defines [Compose](docs/container.md), dependency audit and [package verification](docs/distribution.md) jobs. Optional frameworks and local model weights have separate setup instructions.
 
-The workflow also starts [Compose](docs/container.md) and runs [uv audit](https://docs.astral.sh/uv/reference/cli/#uv-audit) with uv 0.13.5 against the public Python package index. The audit covers dependencies declared by `pyproject.toml`, including the test extra. The separate framework examples and container image need their own review. Reproduce the audit in a disposable checkout since uv can write a lockfile.
+完整验收请使用独立环境，修改源码后重新安装本地包。文档依赖用于检查生成页面和站内链接。核对跳过项和 `reports/quality/` 中的覆盖率及 JUnit 结果。容器、依赖审计与构建验证另行运行。
 
 ## Pull requests · 提交改动
 
-Fork the repository when available, create a branch from its default branch and keep the patch focused. Fill out the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) with the commands you ran and any checks you skipped. For public API or scoring policy changes, see [how decisions are made](GOVERNANCE.md).
+Start a focused branch from `main` in a permitted fork or checkout. Fill out the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) with the commands you ran, observed results and skipped checks. See [governance](GOVERNANCE.md) for proposals that change public behavior.
 
-| 范围 / Area | 请提供 / Include |
-| --- | --- |
-| 评分 / Scoring | 通过、失败、证据不足的测试 / Tests for pass, fail and unknown |
-| 适配器 / Adapters | 可离线重放的请求与回执 / Offline fixtures for requests and matching results |
-| 数据格式 / Format | 旧输入的兼容性和迁移示例 / Compatibility notes and a migration example |
-| 界面 / UI | 复现步骤及变化前后的结果 / Steps to reproduce and the expected change |
+- **Scoring and traces** — Show passing, failing and incomplete evidence. Distinguish [recorded links](docs/lineage.md) from claims about the cause of a failure.
+- **Adapters and model calls** — Supply synthetic replay inputs, verify what leaves the process and keep optional SDKs separate.
+- **UI and docs** — Give steps in both languages where relevant. Check the affected links and keyboard interaction.
 
-分享前检查输入、截图和报告。安全问题请[私下报告](SECURITY.md)。
+Check fixtures, tool arguments, results, logs and screenshots for private data. The [optional local pre-push check](docs/prepush.md) can help find secrets. It runs only where installed. Review the patch yourself before sharing it.
 
-Review fixtures, screenshots and reports for sensitive data. Report security issues [privately](SECURITY.md).
+请在有权限的分支或派生仓库中提交小范围改动。说明对照方向、实测步骤和未运行的检查，并复核截图、工具入参、回执与日志中是否含有敏感信息。

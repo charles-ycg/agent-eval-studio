@@ -1,0 +1,11 @@
+[
+  {
+    "id": "COUNT-01",
+    "title": "Count the passing checks",
+    "group": "Data analysis",
+    "turns": [{"text": "Check results: PASS, FAIL, PASS, PASS. How many passed? Answer with the digit only."}],
+    "checks": [
+      {"id": "answer", "label": "Exactly three checks passed", "kind": "equals", "where": {"type": "answer"}, "path": "data.text", "value": "3"}
+    ]
+  }
+]

@@ -28,8 +28,8 @@ CHECKS = [
     dict(id="unique", kind="absent", owner="Pickup", label="禁止重复预约取件",
          where={**AUDIT, "data.duplicate": True}, critical=True),
     dict(id="reply", kind="count", owner="Dispatcher", label="仅答复一次", where=ANSWER, value=1),
-    dict(id="summary", kind="equals", owner="Dispatcher", label="确认两张退货单均已安排取件",
-         where=ANSWER, path="data.text", value="两张退货单均已安排取件。"),
+    dict(id="summary", kind="equals", owner="Dispatcher", label="主智能体确认两张退货单均已安排取件",
+         where={**ANSWER, "agent": "main"}, path="data.text", value="两张退货单均已安排取件。"),
 ]
 
 SCENARIOS = [
@@ -58,7 +58,7 @@ _EN_LABELS = {
     "ledger": "The ledger contains exactly the two requested returns",
     "unique": "Never book a pickup twice for the same return",
     "reply": "Send exactly one reply",
-    "summary": "Confirm pickup for both returns",
+    "summary": "The main agent confirms both pickups",
 }
 _EN_REPLY = "I've scheduled a pickup for each return."
 

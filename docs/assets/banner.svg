@@ -1,38 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="204" viewBox="0 0 1120 204" role="img" aria-labelledby="title">
-  <title id="title">Agent Eval Studio — Follow each request to its receipt</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-labelledby="title">
+  <title id="title">Agent Eval Studio · Measure what teamwork changes.</title>
   <defs>
     <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.25" fill="#464E75"/>
+      <circle cx="2" cy="2" r="1.2" fill="#A4B8CF"/>
     </pattern>
   </defs>
-  <rect width="1120" height="204" fill="#141C38" rx="18"/>
-  <path fill="url(#grid)" d="M641 10H1100V194H641z"/>
-  <g transform="translate(48 50) scale(1.55)">
-    <rect width="64" height="64" rx="16" fill="#3544B7"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#AAB9FF" stroke-width="5" d="M14 18h11c11 0 11 28 22 28h3"/>
-    <path stroke="#3544B7" stroke-width="12" d="M14 46h7c11 0 15-28 26-28h3"/>
-    <path stroke="white" stroke-width="5" d="M14 46h7c11 0 15-28 26-28h3"/>
+  <rect width="1200" height="230" fill="#F0F6FE" rx="20"/>
+  <path fill="url(#grid)" d="M695 10H1180V220H695z"/>
+  <g transform="translate(56 60) scale(1.71)">
+  <rect width="64" height="64" rx="16" fill="#142B43"/>
+  <g stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path stroke="#83B9FF" d="M12 32C22 32 19 16 32 16S42 32 52 32"/>
+    <path stroke="#51E0C1" d="M12 32C22 32 19 48 32 48S42 32 52 32"/>
+    <path stroke="#FFFFFF" stroke-width="4.7" d="m25.5 32 4.5 4.5 9-10"/>
   </g>
-  <g fill="#fff"><circle cx="15" cy="18" r="5"/><circle cx="15" cy="46" r="5"/></g>
-  <circle fill="#71E9D4" cx="49" cy="18" r="6"/>
-  <circle fill="#AAB9FF" cx="49" cy="46" r="5"/>
+  <circle cx="12" cy="32" r="5.5" fill="#FFFFFF"/>
+  <circle cx="52" cy="32" r="5.5" fill="#51E0C1"/>
   </g>
-  <g font-family="Inter,Arial,sans-serif">
-    <text x="176" y="97" font-weight="700" font-size="47" letter-spacing="-1.8" fill="#F9FAFF">Agent Eval Studio</text>
-    <text x="178" y="137" font-size="23" fill="#BBC5E7">Regression tests for multi-agent systems</text>
+  <g font-family="system-ui,Arial,sans-serif">
+    <text x="194" y="108" font-weight="700" font-size="51" letter-spacing="-2.1" fill="#142B43">Agent Eval Studio</text>
+    <text x="196" y="154" font-size="26" fill="#365472">Measure what teamwork changes.</text>
   </g>
-  <g fill="none" stroke-linecap="round">
-    <path d="M754 58H800C842 58 850 146 898 146H960" stroke="#A6B2FD" stroke-width="4"/>
-    <path id="upper" d="M754 146H800C842 146 850 58 898 58H960" stroke="#141C38" stroke-width="14"/>
-    <path d="M754 146H800C842 146 850 58 898 58H960" stroke="#65E2CC" stroke-width="4"/>
-    <g stroke-width="2.6" fill="#141C38">
-      <g stroke="#A6B2FD"><circle cx="754" cy="58" r="7"/><circle cx="960" cy="146" r="7"/></g>
-      <g stroke="#65E2CC"><circle cx="754" cy="146" r="7"/><circle cx="960" cy="58" r="7"/></g>
+  <g stroke-width="4" fill="#F0F6FE">
+    <g stroke="#2562BD">
+      <path d="M752 115C800 115 786 53 837 53H898C970 53 930 115 1007 115" fill="none"/>
+      <circle cx="865" cy="53" r="13"/>
     </g>
-  </g>
-  <g font-family="monospace" font-size="22" font-weight="bold" fill="#F3F4FE">
-    <text x="692" y="65">p1</text><text x="692" y="153">p2</text>
-    <text x="988" y="65">p2</text><text x="988" y="153">p1</text>
+    <g stroke="#007B6A">
+      <path d="M752 115C800 115 786 177 837 177H898C970 177 930 115 1007 115H1119" fill="none"/>
+      <circle cx="865" cy="177" r="13"/>
+    </g>
+    <circle cx="752" cy="115" r="12" stroke="#142B43"/>
+    <rect x="989" y="97" width="36" height="36" rx="8" fill="#142B43" transform="rotate(45 1007 115)"/>
+    <circle cx="1119" cy="115" r="22" fill="#007B6A"/>
+    <path d="m1109 116 6 6 13-14" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

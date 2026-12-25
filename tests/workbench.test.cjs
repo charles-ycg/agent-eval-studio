@@ -5,7 +5,8 @@ const { readFileSync } = require("node:fs");
 const { createContext, runInContext } = require("node:vm");
 const { setImmediate: flush } = require("node:timers/promises");
 
-const app = readFileSync(require.resolve("../agent_eval/ui/app.js"), "utf8");
+const app = ["history.js", "app.js"].map(name =>
+  readFileSync(require.resolve("../agent_eval/ui/"+name), "utf8")).join("\n");
 
 function workbench(fetch = () => new Promise(() => {}), search = "") {
   const elements = new Map();
@@ -58,6 +59,15 @@ test("the last response can be empty without repeating a previous turn", () => {
     assert.match(card.textContent, /没有文本/);
     assert.doesNotMatch(card.textContent, /请提供/);
   }
+});
+
+test("an interrupted model request identifies the error separately from the last reply",()=>{
+  const {answer}=workbench(undefined,"?lang=en");
+  const events=[{type:"answer",turn:1,data:{text:"ready"}},
+    {type:"error",turn:2,data:{type:"RuntimeError",model_error:"http_429"}}];
+  const card=answer("api",{events,status:"unknown",score:null,complete:false});
+  assert.match(card.textContent,/ready.*Incomplete trace · http_429/);
+  assert.doesNotMatch(answer("api",{events,status:"fail",score:0}).textContent,/http_429/);
 });
 
 test("event and check values preserve JSON types and long IDs", () => {
@@ -158,7 +168,7 @@ for (const page of ["report", "datasets", "tasks"]) {
     const view = workbench(async () => ({ok:true, json:() => rows.promise}));
     const field = view.document.getElementById;
     let previews = 0;
-    field("handoff").click = () => { previews++; };
+    field("team").click = () => { previews++; };
     if (page !== "report") view.navigate(page);
     field("edit").onclick();
     if (page === "datasets") field("close").onclick();
@@ -166,8 +176,8 @@ for (const page of ["report", "datasets", "tasks"]) {
     rows.resolve([]);
     await flush();
     assert.equal(previews, page === "report" ? 1 : 0);
-    if (page === "datasets") assert.equal(field("sets").textContent, "暂无数据集");
-    if (page === "tasks") assert.equal(field("history").textContent, "暂无任务");
+    if (page === "datasets") assert.match(field("sets").textContent, /^暂无数据集 .*保存当前输入/);
+    if (page === "tasks") assert.match(field("history").textContent, /^暂无任务 .*发起评测/);
   });
 }
 test("starting a background run keeps the preview language", async () => {
@@ -193,11 +203,40 @@ test("trial summaries distinguish incompatible tasks from missing attempts", () 
   }
 });
 
+test("CLI preview keeps a complete report read-only and preserves the original export", async () => {
+  const input = '  {"rows":[]}\n';
+  for (const saved of [true, false]) {
+    const calls = [];
+    const view = workbench((path, options) => {
+      calls.push([path, options.body]);
+      return {ok:true, headers:{get:k=>k==="X-Agent-Eval-View" && saved ? "report" : null},
+              text:async()=>path==="/input.json" ? input : "normalized"};
+    }, "?input=1&lang=en");
+    const opened = [];
+    view.openReport = (...args) => opened.push(args);
+    await flush();
+    assert.deepEqual(calls, [["/input.json",undefined], ["/api/preview?lang=en",input]]);
+    assert.equal(opened.length, 1);
+    const [result, editable, , options] = opened[0];
+    assert.equal(result, "normalized");
+    assert.equal(editable, saved ? null : input);
+    assert.equal(options.original, saved ? input : undefined);
+    for (const enabled of [false, true]) {
+      view.inputControls(enabled);
+      for (const id of ["edit","exportInput","store","storeCurrent"]) {
+        const item = view.document.getElementById(id);
+        assert.equal(item.hidden,!enabled);
+        assert.equal(item.disabled,!enabled);
+      }
+    }
+  }
+});
+
 test("links only open named examples or the CLI input and preserve the selected language", async () => {
   for (const [search,expected] of [
     ["?example=handoff&lang=en", ["/handoff.json?lang=en","/api/experiment?lang=en"]],
     ["?example=order", ["/order.json","/api/experiment"]],
-    ["?input=1&lang=en", ["/input.json","/api/experiment?lang=en"]],
+    ["?input=1&lang=en", ["/input.json","/api/preview?lang=en"]],
     ["?input=1&example=order", ["/order.json","/api/experiment"]],
     ["?input=foo.json", ["/api/tasks"]],
     ["?example=constructor", ["/api/tasks"]],
@@ -249,6 +288,16 @@ test("repeated user inputs can be labeled by scenario in the matrix",()=>{
   const make=text=>({candidate:{events:[{type:"user",data:{text}}]}});
   const repeated=duplicateQuestions(["return 17","return 42","return 17"].map(make));
   assert.deepEqual([...repeated],["return 17"]);
+});
+
+test("replay export retains the exact scored input, separate from full reports", () => {
+  const view=workbench();
+  const replay='[{"id":9007199254740993,"a":1.0}]';
+  let file;
+  view.download=(bytes,name)=>{file={bytes,name};};
+  view.prepareDownloads("not replayable",[],false,replay);
+  view.document.getElementById("exportInput").onclick();
+  assert.deepEqual(file,{bytes:replay,name:"traces.json"});
 });
 
 test("counts export keeps original run order without custom fields or extra requests", () => {
@@ -448,7 +497,10 @@ test("matrix labels use overall pass counts when a filter hides cases",()=>{
 test("a candidate evidence link switches to trace mode and focuses the correct event",()=>{
   const view=workbench();
   const target=view.document.getElementById("candidate4");
-  target.scrollIntoView=()=>{};
+  const summary=view.document.getElementById("event-heading");
+  let aligned;
+  summary.scrollIntoView=options=>{aligned=options.block;};
+  target.firstElementChild=summary;
   const tracks=view.document.getElementById("trace");
   tracks.children=[null,{querySelectorAll:()=>[null,null,null,target]}];
   runInContext("active=0",view);
@@ -458,5 +510,192 @@ test("a candidate evidence link switches to trace mode and focuses the correct e
   assert.match(link.textContent,/#4 receipt/);
   link.onclick();
   assert.equal(runInContext("mode",view),"trace");
-  assert.equal(view.document.activeElement,target);
+  assert.equal(view.document.activeElement,summary);
+  assert.equal(aligned,"center");
+  assert.equal(target.open,true);
+});
+
+test("resource totals are only compared over fully covered runs", () => {
+  const {resources,document}=workbench(undefined,"?lang=en");
+  const box=document.getElementById("spend");
+  const before={usage:{input_tokens:{n:12,total:1199},cost_usd:{n:11,total:93}}};
+  const after={usage:{input_tokens:{n:12,total:3137},cost_usd:{n:11,total:41}}};
+  resources(before,after,12);
+  assert.match(box.textContent,/Input tokens 1,199 → 3,137/);
+  assert.match(box.textContent,/Partial usage/);
+  assert.match(box.textContent,/\(\+1,938\)/);
+  assert.doesNotMatch(box.textContent,/Cost USD|\b93\b|\b41\b/);
+  resources(after,before,12);
+  assert.match(box.textContent,/\(-1,938\)/);
+  resources(before,{usage:{input_tokens:{n:12,total:0}}},12);
+  assert.match(box.textContent,/\(-1,199\)/);
+  resources(null,{usage:{model_calls:{n:12,total:0}}},12);
+  assert.match(box.textContent,/Calls 0/);
+  assert.doesNotMatch(box.textContent,/→/);
+  resources(null,{},12);
+  assert.equal(box.hidden,true);
+});
+
+test("a matrix score inspects its own variant, including the reference",()=>{
+  const view=workbench(undefined,"?lang=en");
+  const row={id:"R2",group:"G",title:"Evidence",change:"same",candidate:{
+    events:[{type:"user",data:{text:"Question\nDetails"}}],status:"fail",score:0}};
+  const selected=[];
+  view.result={variants:["A","B","C"].map(name=>({name,summary:{pass:0,total:1}})),
+    reports:[1,2,3].map(()=>({rows:[row]}))};
+  view.choosePair=(...selection)=>selected.push(selection);
+  view.openCase=(id)=>selected.push([id]);
+  runInContext("experiment=result;referenceIndex=0;variantIndex=1",view);
+  const grid=view.caseMatrix([row],new Set());
+  assert.match(grid.textContent,/Evidence/);
+  const cells=grid.children[0].children[1].children[0].children;
+  for (const cell of cells.slice(1,4)) cell.children[0].onclick();
+  assert.deepEqual(selected,[[1,0,"R2"],["R2"],[0,2,"R2"]]);
+});
+
+test("prioritize changed outcomes without hiding critical cases",()=>{
+  const {priority}=workbench();
+  const make=(status,change)=>({change,candidate:{status}});
+  const list=[make("fail","same"),make("pass","fixed"),make("fail","regressed"),make("critical","regressed")];
+  assert.deepEqual(list.sort((a,b)=>priority(a)-priority(b)).map(priority),[0,1,2,4]);
+});
+
+function historyView() {
+  const view=workbench(undefined,"?lang=en");
+  const get=view.document.getElementById;
+  view.Option=class {
+    constructor(text,value){this.text=text;this.value=String(value);}
+  };
+  for (const id of ["baseVariant","newVariant"]) {
+    const control=get(id);
+    Object.defineProperty(control,"value",{get(){return this.children[this.selectedIndex]?.value;}});
+  }
+  runInContext('page="tasks"',view);
+  return [view,get];
+}
+
+const variants=[{name:"base",summary:{pass:2,total:4}},{name:"client-v2",summary:{pass:3,total:4}}];
+
+test("pair only completed runs, keeping each variant and the returned report intact",async()=>{
+  const [view,get]=historyView(), calls=[];
+  view.setTimeout=()=>{};
+  view.api=async(path,data,raw)=>{
+    calls.push([path,data,raw]);
+    return raw ? "original" : variants;
+  };
+  view.showTasks([running,completed]);
+  assert.equal(get("compareRuns").hidden,true);
+  view.showTasks([running,completed,{...completed,id:1,dataset_name:"Corpus",revision:3}]);
+  assert.equal(get("compareRuns").hidden,false);
+  get("compareRuns").onclick();
+  await flush();
+  assert.deepEqual(calls.map(c=>c[0]),["/api/tasks/1/variants?lang=en","/api/tasks/2/variants?lang=en"]);
+  assert.equal(get("baseRevision").textContent,"Corpus · v3");
+  assert.equal(get("newVariant").title,"client-v2");
+  assert.equal(get("runCompare").disabled,false);
+  assert.equal(get("newVariant").value,"client-v2");
+  get("baseVariant").selectedIndex=0;
+  let opened;
+  view.openReport=(raw,input,title,opts)=>{opened=[raw,input,title,opts.original];};
+  await get("pairForm").onsubmit(new Event("submit"));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[2])),["/api/compare-tasks?lang=en",
+    {baseline:{task_id:1,variant:"base"},candidate:{task_id:2,variant:"client-v2"}},true]);
+  assert.deepEqual(opened,["original",null,"#1 → #2","original"]);
+  assert.equal(get("runPair").open,false);
+});
+
+test("a late variant list or comparison never replaces a newer selection",async()=>{
+  const [view,get]=historyView();
+  const loading=Promise.withResolvers(), pending=Promise.withResolvers();
+  view.api=async path=>path.includes("/1/") ? loading.promise : path.startsWith("/api/compare-") ? pending.promise : variants;
+  view.compareRuns([{...completed,id:2},{...completed,id:1},{...completed,id:3}]);
+  await flush();
+  assert.equal(get("runCompare").disabled,true);
+  get("baseTask").value="2";
+  await get("baseTask").onchange();
+  assert.equal(get("runCompare").disabled,true);
+  assert.match(get("pairWarning").textContent,/two different/);
+  get("baseTask").value="3";
+  await get("baseTask").onchange();
+  loading.reject(Error("stale"));
+  await flush();
+  assert.equal(get("baseVariant").value,"client-v2");
+  assert.equal(get("pairWarning").hidden,true);
+  assert.equal(get("runCompare").disabled,false);
+  let opened=false;
+  view.openReport=()=>{opened=true;};
+  const action=get("pairForm").onsubmit(new Event("submit"));
+  assert.equal(get("newTask").disabled,true);
+  get("cancelPair").onclick();
+  pending.resolve("previous");
+  await action;
+  assert.equal(opened,false);
+});
+
+test("a legacy run or unmatched inputs leave the selector open for a different pair",async()=>{
+  const [view,get]=historyView();
+  view.api=async path=>{
+    if (path.includes("/1/")) throw Error("legacy");
+    if (path.startsWith("/api/compare-")) throw Error("Check case IDs");
+    return variants;
+  };
+  view.compareRuns([{...completed,id:2},{...completed,id:1},{...completed,id:3}]);
+  await flush();
+  assert.equal(get("runCompare").disabled,true);
+  assert.match(get("pairWarning").textContent,/#1 · legacy/);
+  get("newTask").value="3";
+  await get("newTask").onchange();
+  assert.equal(get("runCompare").disabled,true);
+  assert.equal(get("pairWarning").hidden,false);
+  assert.match(get("pairWarning").textContent,/#1 · legacy/);
+  get("baseTask").value="2";
+  await get("baseTask").onchange();
+  await get("pairForm").onsubmit(new Event("submit"));
+  assert.equal(get("runCompare").disabled,false);
+  assert.equal(get("newTask").disabled,false);
+  assert.equal(get("runPair").open,true);
+  assert.match(get("pairWarning").textContent,/Check case IDs/);
+  get("newVariant").onchange();
+  assert.equal(get("pairWarning").hidden,true);
+});
+
+test("matrix navigation keeps its case when a different title matches the query",async()=>{
+  const view=workbench(),get=view.document.getElementById;
+  const rows=[
+    {id:"R1",title:"Earlier title",candidate:{events:[]}},
+    {id:"R2",title:"Renamed second case",candidate:{events:[]}}
+  ];
+  view.pairReport=async()=>({rows});
+  let displayed;
+  view.showPair=(_,__,run)=>{
+    const match=run.rows.find(r=>r.id===runInContext("selected",view) &&
+      view.matchesSearch(r,get("search").value.trim().toLowerCase()));
+    displayed=match?.id;
+  };
+  view.revealCase=()=>{};
+  for (const query of ["renamed","renamed first","R1"]) {
+    get("search").value=query;
+    view.choosePair(1,0,"R1");
+    await flush();
+    assert.equal(displayed,"R1");
+    assert.equal(get("search").value,query==="R1"?"R1":"");
+  }
+});
+
+test("returning to a run ignores the first request even when the ID matches",async()=>{
+  const [view,get]=historyView();
+  const first=Promise.withResolvers();
+  let count=0;
+  view.api=async path=>path.includes("/1/") && !count++ ? first.promise : variants;
+  view.compareRuns([{...completed,id:2},{...completed,id:1},{...completed,id:3}]);
+  await flush();
+  for (const id of ["3","1"]) {
+    get("baseTask").value=id;
+    await get("baseTask").onchange();
+  }
+  first.reject(Error("old request"));
+  await flush();
+  assert.equal(get("baseVariant").value,"client-v2");
+  assert.equal(get("pairWarning").hidden,true);
+  assert.equal(get("runCompare").disabled,false);
 });

@@ -30,6 +30,12 @@ class LangGraphTests(unittest.TestCase):
                     report({"baseline": [case({"ids": [1]})], "candidate": [case(invalid)]}, judge)
                 judge.assert_not_called()
 
+    def test_errors_keep_source_positions_when_system_messages_are_omitted(self):
+        history = [{"type": "system", "content": "Instructions"}, USER, RESULT]
+        for lang, label in (("en", "message 3"), ("zh", "消息 3")):
+            with self.assertRaisesRegex(ValueError, label):
+                from_langgraph(history, lang=lang)
+
     def test_handoff_is_only_a_request(self):
         history = [{"type": "system", "content": "private"}, USER, ASK, RESULT, ANSWER]
         state = {"messages": deepcopy(history), "active_agent": "ops"}

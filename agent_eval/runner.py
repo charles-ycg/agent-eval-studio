@@ -1,6 +1,7 @@
 """Isolated multi-turn trials and deterministic downstream fixtures."""
 
 from copy import deepcopy
+from threading import Lock
 
 from .inputs import validate_json
 from .reporting import report as report  # Backwards-compatible public import.
@@ -12,17 +13,33 @@ class _Session:
     def __init__(self, fixtures):
         self.turn = 0
         self.events = []
+        self._event_lock = Lock()
         self.fixtures = deepcopy(fixtures)
 
-    def emit(self, kind, name, data, *, agent="main"):
-        """Record facts observed at the adapter boundary, never model scratchpads."""
+    def emit(self, kind, name, data, *, agent="main", parents=None,
+             propagated_from=None, recovered_from=None) -> int:
+        """Record an observation and return its one-based position in this trial.
+
+        Record observed facts, never model scratchpads. Cite earlier events in this
+        turn. The report flags invalid links in lineage.issues.
+        """
         if not (text(kind) and text(name) and text(agent) and isinstance(data, dict)):
             raise ValueError("事件的 type、name 和 agent 须为非空字符串，data 须为对象")
         if type(self.turn) is not int or self.turn < 0:
             raise ValueError("事件的 turn 须为非负整数")
         event = dict(type=kind, name=name, data=data, agent=agent, turn=self.turn)
+        if parents is not None:
+            event["parents"] = parents
+        if propagated_from is not None:
+            event["propagated_from"] = propagated_from
+        if recovered_from is not None:
+            event["recovered_from"] = recovered_from
         validate_json(event)
-        self.events.append(deepcopy(event))
+        snapshot = deepcopy(event)
+        # Parallel workers must get the number of their own event.
+        with self._event_lock:
+            self.events.append(snapshot)
+            return len(self.events)
 
     def call(self, name, arguments, *, agent="main", kind="tool"):
         """Invoke a scripted downstream tool or subagent, consuming one reply."""

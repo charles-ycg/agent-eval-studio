@@ -38,6 +38,14 @@ class EnglishHandoffTests(unittest.TestCase):
                     ]
                 self.assertEqual(verdict(a), verdict(b))
 
+    def test_final_answer_must_come_from_the_main_agent(self):
+        data = dataset(lang="en")
+        case = data["candidate"][1]
+        next(e for e in case["events"] if e["type"] == "answer")["agent"] = "Billing"
+        run = report(data)["rows"][1]["candidate"]
+        self.assertNotEqual(run["status"], "pass")
+        self.assertEqual([c["id"] for c in run["checks"] if c["status"] != "pass"], ["summary"])
+
     def test_unsupported_language(self):
         with self.assertRaises(ValueError):
             dataset(lang="fr")

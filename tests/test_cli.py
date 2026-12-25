@@ -32,6 +32,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
         return out.getvalue()
 
+    def test_reuse_the_original_pair_but_rebuild_reversed_comparisons(self):
+        args = ("analyze", "--example", "team", "--lang", "en")
+        with patch("agent_eval.__main__.compare_reports", side_effect=AssertionError("redundant pairing")):
+            result = json.loads(self.cli(*args, "--candidate", "parallel"))
+        reverse = json.loads(self.cli(*args, "--baseline", "parallel", "--candidate", "single"))
+        self.assertEqual(result["team_value"]["usage"]["input_tokens"]["delta"], 1938)
+        self.assertEqual(reverse["team_value"]["usage"]["input_tokens"]["delta"], -1938)
+        self.assertEqual(result["team_value"]["paired"]["lost"], 1)
+
     def test_every_advertised_example_runs(self):
         for mode in ("score", "compare", "analyze"):
             help_text = self.cli(mode, "--help")
@@ -45,20 +54,50 @@ class CliTests(unittest.TestCase):
                         self.assertIn(name, help_text)
                         json.loads(self.cli(*args))
 
-    @patch("agent_eval.web.ThreadingHTTPServer")
-    def test_reports_are_not_replay_inputs(self, server):
+    def test_reports_are_not_replay_inputs(self):
         data = load_example("support")
         stats = json.loads(self.cli("analyze", "--example", "support"))
         for saved in (report(data), experiment(data), stats):
             self.path.write_text(json.dumps(saved), encoding="utf-8")
-            for mode in ("score", "compare", "analyze", "serve"):
-                options = ("--db", ":memory:") if mode == "serve" else ()
+            for mode in ("score", "compare", "analyze"):
                 for lang, hint in (("zh", "原始输入"), ("en", "input JSON")):
                     with self.subTest(mode=mode, lang=lang, fields=list(saved)):
-                        error = self.cli(mode, str(self.path), "--lang", lang, *options, expected=2)
+                        error = self.cli(mode, str(self.path), "--lang", lang, expected=2)
                         self.assertIn(hint, error)
                         self.assertNotIn("compare", error)
-        server.assert_not_called()
+                        self.assertEqual("analyze --report" in error, saved is not stats)
+
+    def test_report_analysis_keeps_the_original_judgment(self):
+        case = {"id": "a", "group": "A", "title": "Build",
+                "events": [{"type": "answer", "name": "status"}],
+                "checks": [{"id": "j", "label": "Correct", "kind": "judge", "rubric": "Is this correct?"}]}
+
+        def judged(*_):
+            return {"pass": True, "reason": "Recorded", "evidence": [1]}
+
+        single = report([case], judged)
+        args = ("analyze", "--report", str(self.path), "--lang", "en")
+        self.path.write_text(json.dumps(single), encoding="utf-8")
+        with patch("agent_eval.__main__.experiment", side_effect=AssertionError("rescored")):
+            result = json.loads(self.cli(*args))
+        self.assertEqual(result["candidate"], "Candidate")
+        self.assertIsNone(result["baseline"])
+        self.assertNotIn("team_value", result)
+        self.assertEqual(result["passed"], 1)
+        self.cli(*args, "--example", "team", expected=2)
+        self.path.write_text(json.dumps([case]), encoding="utf-8")
+        self.assertIn("full", self.cli(*args, expected=2))
+
+    def test_saved_analysis_selectors_are_reversible_and_private(self):
+        matrix = experiment(load_example("team"))
+        matrix["variants"][0]["name"] = "private-reference"
+        self.path.write_text(json.dumps(matrix), encoding="utf-8")
+        args = ("analyze", "--report", str(self.path), "--lang", "en")
+        pair = json.loads(self.cli(*args, "--baseline", "parallel", "--candidate", "private-reference"))
+        self.assertEqual(pair["team_value"]["usage"]["input_tokens"]["delta"], -1938)
+        message = self.cli(*args, "--candidate", "missing", expected=2)
+        self.assertIn("saved report", message)
+        self.assertNotIn("private-reference", message)
 
     def test_report_like_metadata_is_allowed_on_valid_input(self):
         data = load_example("support")

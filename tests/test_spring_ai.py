@@ -29,6 +29,19 @@ class SpringAiTests(unittest.TestCase):
         self.assertEqual(events[1]["data"]["arguments"], {"n": 3})
         self.assertEqual(events[-1]["turn"], 2)
 
+    def test_errors_point_to_source_messages_after_batched_replies(self):
+        trace = [
+            USER, {**ANSWER, "toolCalls": [query("a"), query("b")]},
+            {"messageType": "TOOL", "responses": [reply("a"), reply("missing")]},
+        ]
+        for lang, label in (("en", "message 3"), ("zh", "消息 3")):
+            with self.assertRaisesRegex(ValueError, label):
+                from_spring_ai(trace, lang=lang)
+        trace[2]["responses"][1] = reply("b")
+        trace.append({**ANSWER, "toolCalls": [{**query("c"), "arguments": "{"}]})
+        with self.assertRaisesRegex(ValueError, "Message 4 tool arguments"):
+            from_spring_ai(trace, lang="en")
+
     def test_reject_ambiguous_shape(self):
         for obj in (None, [], [None], [{**USER, "media": ["image"]}],
                     [USER, {"messageType": "TOOL", "responses": []}],

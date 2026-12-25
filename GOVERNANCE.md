@@ -1,15 +1,15 @@
-# Project governance
+# Project governance · 项目治理
 
-Agent Eval Studio uses maintainer review. Anyone can propose a change, reproduce a failure, review a patch or challenge an evaluation result. See [Contributing](CONTRIBUTING.md) for the workflow and [Maintainers](MAINTAINERS.md) for responsibilities.
+Anyone can propose a change, reproduce a failure, review a patch or challenge a verdict. [@charles-ycg](MAINTAINERS.md) is responsible for merge, release and access decisions. [Contributing](CONTRIBUTING.md) explains how to reproduce results and submit changes.
 
 ## How decisions are made
 
-1. For a focused fix, show the behavior and its regression test in a pull request. For a new public API, dependency, trace format or scoring policy, start with a proposal and a small example.
-2. Discuss the alternatives using the same traces. For a scoring change, show a valid run, a broken run and a run with missing evidence. State which old reports or integrations would be affected.
-3. A maintainer reviews the evidence and records the decision and rationale on the issue or pull request. If a dispute remains, the repository owner makes the final project decision. A disagreement can be reopened with a counterexample or new compatibility evidence.
+1. For a focused fix, open a pull request with a regression test. For a public API, dependency, network call, trace format or scoring change, start with a [proposal](.github/ISSUE_TEMPLATE/feature_request.md) in [Issues](https://github.com/charles-ycg/agent-eval-studio/issues). Use [Discussions](https://github.com/charles-ycg/agent-eval-studio/discussions) to explore open questions.
+2. Compare alternatives on the same synthetic traces. For scoring, show a correct run, a broken run and one with missing evidence. Include the verdict, evidence numbers and gate outcome before and after the change. Identify affected integrations, saved reports and migration steps.
+3. The maintainer records the decision and rationale on the issue or pull request. The owner resolves remaining disagreements. Reopen a decision with a counterexample or new compatibility evidence.
 
-Keep core replay usable offline with the Python standard library. Isolate optional framework dependencies. Document changes to public behavior and migration steps in the [changelog](CHANGELOG.md). The [roadmap](ROADMAP.md) lists proposals under consideration.
+Keep replay offline with the Python standard library. Isolate optional dependencies. Explain what leaves the machine and how users opt in before adding a service call. Document public behavior and migration steps in the [changelog](CHANGELOG.md). [Roadmap](ROADMAP.md) proposals carry no delivery date. A successful build produces [artifacts](docs/distribution.md). Publishing them requires a separate release decision.
 
-Use the [conduct policy](CODE_OF_CONDUCT.md) for personal concerns and the [security policy](SECURITY.md) for vulnerabilities.
+For sensitive concerns, follow the [code of conduct](CODE_OF_CONDUCT.md) or [security policy](SECURITY.md).
 
-中文指引：小修复可以直接提 PR。改变评分、格式或依赖时，请先提供最小案例和兼容性说明。维护者记录决定，有新证据可以申请复议。
+小修复可以带回归测试直接提 PR。评分、接口、格式、依赖或网络行为变更请先提议。用同一组合成轨迹对比改动前后的结论、证据和门禁，说明兼容性、外发数据及迁移方法。维护者记录决策，仓库所有者处理分歧，有新证据可以复议。构建成功后仍需单独决定是否发布。

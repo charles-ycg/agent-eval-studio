@@ -2,18 +2,18 @@
 
 from copy import deepcopy
 
-from .analysis import breakdown, classify_change
 from .alignment import align, recorded_case
-from .inputs import validate_json
-from .rules import index_cases, score_validated
+from .analysis import breakdown, classify_change
+from .inputs import InputError, equal, validate_json
+from .lineage import lineage
+from .rules import _decision, index_cases, score_validated
+from .selectors import text
 
 
-class InputError(ValueError):
-    """A diagnostic that can be printed without disclosing any trace values."""
-
-
-def _reject_report(data, lang):
+def is_report(data):
     # Valid inputs can carry extra metadata, including a previous report.
+    if not isinstance(data, dict):
+        return False
     variants = data.get("variants")
     if "variants" in data:
         exported = (isinstance(data.get("reports"), list) and isinstance(variants, list)
@@ -21,9 +21,16 @@ def _reject_report(data, lang):
     else:
         exported = ("summary" in data and "rows" in data and "candidate" not in data
                     or "paired" in data and "groups" in data and isinstance(data.get("candidate"), str))
-    if exported:
-        raise InputError("This is a report. Use the original input JSON or download it from the dataset."
-                         if lang == "en" else "这是评测报告。请选择原始输入，或从数据集下载输入 JSON。")
+    return exported
+
+
+def _reject_report(data, lang):
+    if is_report(data):
+        if "rows" in data or "reports" in data:
+            raise InputError("Use analyze --report FILE to keep saved verdicts, or the original input JSON to rescore."
+                             if lang == "en" else "请用 analyze --report 文件名 复核原判定，或选择原始输入重新评分。")
+        raise InputError("Analysis cannot be replayed. Use the original input JSON."
+                         if lang == "en" else "统计结果不能重评，请选择原始输入。")
 
 
 def prepare(data, *, lang="zh"):
@@ -34,7 +41,7 @@ def prepare(data, *, lang="zh"):
     if not isinstance(data, dict):
         raise InputError("Expected an array of cases or an experiment object." if en else "实验应为用例数组或对象")
     _reject_report(data, lang)
-    validate_json({k: v for k, v in data.items() if k not in ("variants", "baseline", "candidate")})
+    validate_json({k: v for k, v in data.items() if k not in ("variants", "baseline", "candidate")}, lang=lang)
     if "variants" in data:
         if "baseline" in data or "candidate" in data:
             raise InputError("Choose either variants or baseline/candidate." if en else "不能混用两种实验格式")
@@ -51,7 +58,7 @@ def prepare(data, *, lang="zh"):
     for record in variants:
         if not isinstance(record, dict):
             raise InputError("Each variant must be an object." if en else "每个配置须为对象")
-        validate_json({k: v for k, v in record.items() if k != "cases"})
+        validate_json({k: v for k, v in record.items() if k != "cases"}, lang=lang)
         config = {k: record.get(k, "") for k in ("name", "model", "prompt", "version")}
         if any(not isinstance(v, str) for v in config.values()):
             raise InputError("name, model, prompt and version must be strings."
@@ -60,9 +67,9 @@ def prepare(data, *, lang="zh"):
         if not name or name in names:
             raise InputError("Each variant needs a unique, nonempty name." if en else "配置名称为空或重复")
         names.add(name)
-        prepared.append((config, index_cases(record.get("cases"))))
+        prepared.append((config, index_cases(record.get("cases"), lang=lang)))
     if len(prepared) > 1:
-        align([cases for _, cases in prepared])
+        align([cases for _, cases in prepared], lang=lang)
     return prepared
 
 
@@ -75,6 +82,7 @@ def _score(index, judge, lang):
         for name in ("scenario_id", "trial", "usage"):
             if name in item:
                 result[name] = deepcopy(item[name])
+        result["lineage"] = lineage(result)
         scored[key] = result
     return scored
 
@@ -139,6 +147,41 @@ def _saved_run(run):
     return index_cases([recorded_case(row) for row in rows]), outcomes
 
 
+def _valid_check(check, run):
+    if not {"required", "critical", "weight"} <= check.keys() or not text(check.get("reason")):
+        return False
+    if not run["events"]:
+        return check["status"] == "unknown"
+    refs = check["evidence"]
+    if check["kind"] == "judge":
+        if check["status"] == "unknown":
+            return not refs
+        return run["complete"] and bool(refs)
+    if check["status"] != "pass":
+        return True
+    if check["kind"] in ("absent", "count"):
+        return len(refs) == check.get("value", 0)
+    return bool(refs)
+
+
+def _checked_run(report):
+    """Validate the selected candidate independently of its previous comparison."""
+    cases, outcomes = _saved_run(report)
+    for run in outcomes.values():
+        if run.keys() - {"trial", "scenario_id", "usage"} != {
+                "events", "complete", "checks", "score", "status", "lineage"}:
+            raise ValueError("报告中的用例结果字段不完整或有多余字段")
+        # lineage also validates check statuses and one-based evidence numbers.
+        if not equal(run["lineage"], lineage(run)):
+            raise ValueError("报告中的证据关联与轨迹不一致")
+        if not all(_valid_check(check, run) for check in run["checks"]):
+            raise ValueError("报告中的检查项缺少有效判定或证据")
+        decision = _decision(run["checks"], run["complete"])
+        if run["status"] != decision["status"] or not equal(run["score"], decision["score"]):
+            raise ValueError("报告中的用例状态或分数与检查项判定不一致")
+    return cases, outcomes
+
+
 def comparable_history(reports):
     """Check older reports against today's pairing rules without rerunning any judge."""
     if len(reports) < 2:
@@ -152,9 +195,9 @@ def comparable_history(reports):
 
 
 def compare_reports(baseline, candidate):
-    """Compare two reports from one experiment using their existing case verdicts."""
-    base_cases, old = _saved_run(baseline)
-    cases, new = _saved_run(candidate)
+    """Check and compare the candidate verdicts of two reports without rescoring."""
+    base_cases, old = _checked_run(baseline)
+    cases, new = _checked_run(candidate)
     align([base_cases, cases])
     return deepcopy(_report(cases, new, old))
 
