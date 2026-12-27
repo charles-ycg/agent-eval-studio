@@ -33,6 +33,27 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(reversed_run["events"][3:5], rows["HO-02"]["baseline"]["events"][3:5][::-1])
         self.assertEqual((rows["HO-02"]["change"], reversed_run["status"]), ("same", "pass"))
 
+    def test_last_out_of_order_receipt_preserves_binding_evidence(self):
+        for change, expected_status, expected_evidence in (
+            ("unchanged", "pass", [2, 3, 4, 5]),
+            ("wrong_order", "fail", [2, 5]),
+            ("missing_order", "unknown", [5]),
+        ):
+            with self.subTest(change=change):
+                case = next(c for c in load_example("handoff", lang="en")["candidate"]
+                            if c["id"] == "HO-02")
+                receipt = case["events"][4]["data"]
+                if change == "wrong_order":
+                    receipt["order_id"] = "R-42"
+                elif change == "missing_order":
+                    del receipt["order_id"]
+
+                verdict = report([case])["rows"][0]["candidate"]
+                binding = next(c for c in verdict["checks"] if c["id"] == "binding")
+                self.assertEqual(verdict["status"], expected_status)
+                self.assertEqual(binding["status"], expected_status)
+                self.assertEqual(binding["evidence"], expected_evidence)
+
     def test_missing_key_duplicate_write_and_repaired_ledger(self):
         result = report(load_example("handoff"))
         rows = {row["id"]: row for row in result["rows"]}
