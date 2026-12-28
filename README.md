@@ -1,6 +1,6 @@
 # <img src="agent_eval/ui/logo.svg" width="36" height="36" alt="" align="absmiddle"> Agent Eval Studio
 
-[![0.5.0 · Python 3.10+ · MIT · CI workflow](docs/assets/status.svg)](.github/workflows/test.yml)　[简体中文](README_CN.md)
+[![0.5.1 · Python 3.10+ · MIT · CI workflow](docs/assets/status.svg)](.github/workflows/test.yml)　[简体中文](README_CN.md)
 
 **An open-source framework and visual workbench for Agent workflow reliability and regression testing, with a focus on multi-agent collaboration.**
 

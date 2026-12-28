@@ -93,6 +93,23 @@ class DocsSiteTests(unittest.TestCase):
                 site.build(output)
             self.assertEqual(path.read_bytes(), b"existing")
 
+    def test_distribution_names_match_current_and_historical_guides(self):
+        for name in ("agent-eval-studio", "agent-eval-workbench", "unrelated"):
+            with self.subTest(name=name), TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "pyproject.toml").write_text(
+                    f'name = "{name}"\nversion = "0.5.1"\n', encoding="utf-8"
+                )
+                for filename in {*site.HOME, *site.HANDBOOK[2:]}:
+                    page = root / filename
+                    page.parent.mkdir(parents=True, exist_ok=True)
+                    page.touch()
+                if name == "unrelated":
+                    with self.assertRaisesRegex(ValueError, "Expected Agent Eval Studio"):
+                        site.Edition(root)
+                else:
+                    self.assertEqual(site.Edition(root).version, "0.5.1")
+
     def test_baseline_must_be_a_separate_versioned_checkout(self):
         with self.assertRaisesRegex(ValueError, "separate"):
             site.Edition(site.ROOT, baseline=True)

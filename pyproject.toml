@@ -3,17 +3,18 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-eval-studio"
-version = "0.5.0"
-description = "Compare agent teams on the same tasks and trace regressions to handoffs, tool calls and outcomes"
+name = "agent-eval-workbench"
+version = "0.5.1"
+description = "Agent workflow reliability evaluation and regression testing with a visual workbench"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 keywords = ["multi-agent", "evaluation", "llm-evaluation", "regression-testing", "tracing"]
-readme = "README.md"
+readme = "PYPI.md"
 dependencies = []
 
 [project.urls]
+Demo = "https://agent-eval-studio-demo.tut65069.chatgpt.site"
 Repository = "https://github.com/charles-ycg/agent-eval-studio"
 Documentation = "https://github.com/charles-ycg/agent-eval-studio/blob/main/README.en.md"
 Issues = "https://github.com/charles-ycg/agent-eval-studio/issues"

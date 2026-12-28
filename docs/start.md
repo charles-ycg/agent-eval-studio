@@ -22,9 +22,9 @@ Expect `CHAT-01` to pass. For `HO-01` the command prints `binding (fail) #2 #4`.
 
 For the SDK and CLI outside the source tree, install from your local checkout. Building from source may download build tools. The wheel has no runtime dependencies.
 
-**Install source:** The PyPI name `agent-eval-studio` currently points to a different distribution. To install this project, use this checkout or a wheel from the [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0). Do not use the unqualified `pip install agent-eval-studio` command.
+**Install source:** The PyPI name `agent-eval-studio` currently points to a different distribution. To install this project, use this checkout or a wheel from the [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0). Do not use the unqualified `pip install agent-eval-studio` command. The source distribution now uses the distinct name `agent-eval-workbench`; use a fresh virtual environment to avoid shared module or command names. Registry installation is available only after a verified PyPI publication.
 
-**安装来源：** PyPI 同名包目前为另一个项目。请从本仓库源码安装，或下载上述 GitHub v0.5.0 Release 的 wheel，不要直接执行 `pip install agent-eval-studio`。
+**安装来源：** PyPI 同名包目前为另一个项目。请从本仓库源码安装，或下载上述 GitHub v0.5.0 Release 的 wheel，不要直接执行 `pip install agent-eval-studio`。源码分发包采用独立的 `agent-eval-workbench` 名称；请使用新的虚拟环境，避免模块或命令冲突。确认 PyPI 发布成功后才能从注册表安装。
 
 要在任意目录使用 SDK 与命令行，选用当前源码或已取得的本地 wheel。示例使用 macOS 与 Linux 路径，Windows 对应 `.venv\Scripts\python.exe`。
 
@@ -40,7 +40,7 @@ For an offline install, place the wheel under `dist/` and run these commands fro
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index ./dist/agent_eval_studio-0.5.0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index ./dist/agent_eval_workbench-0.5.1-py3-none-any.whl
 .venv/bin/agent-eval serve --port 8765 --lang en
 ```
 

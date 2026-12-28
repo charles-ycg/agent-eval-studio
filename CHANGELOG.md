@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- Use the distinct distribution name `agent-eval-workbench` to avoid installing the unrelated PyPI project named `agent-eval-studio`. The import `agent_eval`, `agent-eval` command and evaluation behavior are unchanged. Use a fresh virtual environment rather than co-installing distributions that may provide the same command or module.
+- Keep the GitHub repository and product name Agent Eval Studio. Publish an absolute-link registry description and update package build documentation.
+
 ## 0.5.0
 
 - Compare [one agent with a team](docs/value.md). The new `team` example includes 72 local Qwen3 traces. `analyze` reports paired gains, losses and usage on matched observations.

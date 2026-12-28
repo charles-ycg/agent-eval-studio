@@ -1,6 +1,6 @@
 # <img src="agent_eval/ui/logo.svg" width="36" height="36" alt="" align="absmiddle"> Agent Eval Studio
 
-[![0.5.0 · Python 3.10+ · MIT · CI 工作流](docs/assets/status.svg)](.github/workflows/test.yml)　[English](README.md)
+[![0.5.1 · Python 3.10+ · MIT · CI 工作流](docs/assets/status.svg)](.github/workflows/test.yml)　[English](README.md)
 
 **Agent Eval Studio 是面向 Agent 工作流可靠性与回归测试的开源评测框架及可视化平台，重点关注多智能体协作。**
 
