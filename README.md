@@ -8,6 +8,8 @@ Connect your agents in Python or import recorded traces. Run the same tasks with
 
 [Quick start](#quick-start) · [Watch the demo](docs/assets/walkthrough.gif) · [Python SDK](#connect-your-agent) · [Model APIs](#call-a-model-api) · [Docs](README.en.md) · [Contribute](CONTRIBUTING.md#first-contribution) · [Try online demo](https://agent-eval-studio-demo.tut65069.chatgpt.site)
 
+[![30-second handoff evaluation replay](docs/assets/agent-eval-handoff-demo.gif)](https://agent-eval-studio-demo.tut65069.chatgpt.site)
+
 [![From Python agents or captured events to aligned tasks, evidence and a shared report](docs/assets/architecture-en.svg)](docs/architecture.md)
 
 - **Verify outcomes.** Check the final answer against the resulting state. Confirm that tool calls succeeded and affected the right object.
