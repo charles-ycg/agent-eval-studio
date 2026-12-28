@@ -2,11 +2,11 @@
 
 [![0.5.0 · Python 3.10+ · MIT · CI workflow](docs/assets/status.svg)](.github/workflows/test.yml)　[简体中文](README_CN.md)
 
-**An open-source evaluation framework and visual workbench for multi-agent systems.**
+**An open-source framework and visual workbench for Agent workflow reliability and regression testing, with a focus on multi-agent collaboration.**
 
 Connect your agents in Python or import recorded traces. Run the same tasks with a single agent, a sequential team and a parallel team to see how collaboration affects quality, latency and cost.
 
-[Quick start](#quick-start) · [Watch the demo](docs/assets/walkthrough.gif) · [Python SDK](#connect-your-agent) · [Model APIs](#call-a-model-api) · [Docs](README.en.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Watch the demo](docs/assets/walkthrough.gif) · [Python SDK](#connect-your-agent) · [Model APIs](#call-a-model-api) · [Docs](README.en.md) · [Contribute](CONTRIBUTING.md#first-contribution)
 
 [![From Python agents or captured events to aligned tasks, evidence and a shared report](docs/assets/architecture-en.svg)](docs/architecture.md)
 

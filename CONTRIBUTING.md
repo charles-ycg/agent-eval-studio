@@ -4,11 +4,13 @@
 
 English and Chinese are welcome. A reproducible counterexample, a documentation correction or a review helps even without code. Use synthetic data and follow the [code of conduct](CODE_OF_CONDUCT.md). Keep vulnerability details out of shared threads and follow the [security policy](SECURITY.md).
 
-欢迎用中文或英文参与。初次贡献可从下方乱序回执测试开始。报告误判时请附最小合成输入、运行步骤、预期结论和证据编号。安全问题请先[确认私密渠道](SECURITY.md)。
+欢迎用中文或英文参与。初次贡献可先运行下方已完成的乱序回执测试，再挑选当前开放的任务。报告误判时请附最小合成输入、运行步骤、预期结论和证据编号。安全问题请先[确认私密渠道](SECURITY.md)。
 
 ## First contribution
 
-[Good first issue #1](https://github.com/charles-ycg/agent-eval-studio/issues/1) asks what happens when the **last** pickup receipt carries the wrong return ID. Check the issue for ongoing work. You can reproduce it offline from the source root with Python 3.10+ and the standard library.
+Start with the [open good first issues](https://github.com/charles-ycg/agent-eval-studio/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or propose a focused change based on the [roadmap](ROADMAP.md).
+
+**Completed example:** [Issue #1](https://github.com/charles-ycg/agent-eval-studio/issues/1) asked what happens when the **last** pickup receipt carries the wrong return ID. [PR #12](https://github.com/charles-ycg/agent-eval-studio/pull/12) added the regression test and is merged. You can still reproduce the exercise offline from the source root with Python 3.10+ and the standard library.
 
 ```sh
 python3 -B -m agent_eval score --example handoff --lang en --summary
@@ -35,13 +37,13 @@ print(run["status"], check["evidence"])
 | `receipt["order_id"] = "R-42"` | `fail` | `[2, 5]` |
 | `del receipt["order_id"]` | `unknown` | `[5]` |
 
-Add a regression test to [tests/test_handoff.py](tests/test_handoff.py) and rerun the two commands. Keep the first receipt, call IDs and built-in fixture unchanged. If the test already exists, pick a task from the [roadmap](ROADMAP.md).
+Read the merged regression test in [tests/test_handoff.py](tests/test_handoff.py) for a worked example. Do not resubmit it. Choose an open issue or propose a focused counterexample with independent expected results.
 
-在源码根目录运行上面的命令。每次重新加载 `HO-02`，只修改第 5 个事件的退货单号。请求和回执仍能按调用编号关联，但错单应判失败，缺字段应判证据不足。只补测试，保留原示例。
+在源码根目录运行上面的命令。每次重新加载 `HO-02`，只修改第 5 个事件的退货单号。请求和回执仍能按调用编号关联，但错单应判失败，缺字段应判证据不足。该测试已合并，无需重复提交；请从[开放的新手任务](https://github.com/charles-ycg/agent-eval-studio/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)选择贡献方向。
 
 ## Feedback and labels
 
-Repository links require access while the project is private. Search Issues first. For usage help, try Discussions. If working from a source archive, use the linked templates to prepare a local report.
+Search Issues first. For usage help, try Discussions. If working from a source archive, use the linked templates to prepare a local report.
 
 | Topic | What to include | Suggested label |
 | --- | --- | --- |

@@ -22,6 +22,10 @@ Expect `CHAT-01` to pass. For `HO-01` the command prints `binding (fail) #2 #4`.
 
 For the SDK and CLI outside the source tree, install from your local checkout. Building from source may download build tools. The wheel has no runtime dependencies.
 
+**Install source:** The PyPI name `agent-eval-studio` currently points to a different distribution. To install this project, use this checkout or a wheel from the [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0). Do not use the unqualified `pip install agent-eval-studio` command.
+
+**安装来源：** PyPI 同名包目前为另一个项目。请从本仓库源码安装，或下载上述 GitHub v0.5.0 Release 的 wheel，不要直接执行 `pip install agent-eval-studio`。
+
 要在任意目录使用 SDK 与命令行，选用当前源码或已取得的本地 wheel。示例使用 macOS 与 Linux 路径，Windows 对应 `.venv\Scripts\python.exe`。
 
 ```sh
