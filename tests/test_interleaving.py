@@ -4,9 +4,12 @@ from collections import Counter
 from contextlib import redirect_stdout
 from copy import deepcopy
 from io import StringIO
+from itertools import permutations
+
+from agent_eval import evaluate
 
 from benchmarks.interleaving.corpus import FAULTS, samples
-from benchmarks.interleaving.run import METHODS, report
+from benchmarks.interleaving.run import CHAIN, METHODS, report
 
 
 class InterleavingTests(unittest.TestCase):
@@ -35,6 +38,43 @@ class InterleavingTests(unittest.TestCase):
                 self.assertEqual(gap, {**bad, "complete": False})
         self.assertEqual(sorted(orders.values()), [36] * 6)
         self.assertEqual(set(affected.values()), {2})
+
+    def test_three_concurrent_assignments_in_every_receipt_order(self):
+        pairs = (("c37", "T-403"), ("c12", "T-815"), ("c91", "T-629"))
+        requests = [
+            {"type": "tool", "name": "assign", "agent": "router",
+             "data": {"call_id": key, "ticket": ticket}}
+            for key, ticket in pairs
+        ]
+        receipts = [
+            {"type": "result", "name": "assign", "agent": "shipping",
+             "data": {"call_id": key, "ticket": ticket, "status": "success"}}
+            for key, ticket in pairs
+        ]
+
+        for order in permutations(range(3)):
+            clean = requests + [receipts[i] for i in order]
+            for change, status, evidence in (
+                ("unchanged", "pass", [1, 2, 3, 4, 5, 6]),
+                ("swapped-tickets", "fail", [order[0] + 1, 4]),
+                ("missing-call-id", "unknown", [6]),
+            ):
+                with self.subTest(order=order, change=change):
+                    events = deepcopy(clean)
+                    if change == "swapped-tickets":
+                        first, second = events[3]["data"], events[4]["data"]
+                        first["ticket"], second["ticket"] = second["ticket"], first["ticket"]
+                    elif change == "missing-call-id":
+                        del events[5]["data"]["call_id"]
+
+                    result = evaluate({
+                        "id": "three-assignments", "title": "Assignment",
+                        "group": "Routing", "checks": CHAIN,
+                        "events": events, "complete": True,
+                    })
+                    handoff = next(c for c in result["checks"] if c["id"] == "handoff")
+                    self.assertEqual(handoff["status"], status)
+                    self.assertEqual(handoff["evidence"], evidence)
 
     def test_full_confusion_matrices_for_all_648_traces(self):
         # Rows are ground truth, columns are predictions, both in this order.
