@@ -1,4 +1,4 @@
-# Build and verify 0.5.0
+# Build and verify 0.5.1
 
 [Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [Data and recording provenance](provenance.md) · [CI](../.github/workflows/test.yml)
 
@@ -8,18 +8,18 @@ Use a clean source tree with Python 3.13. The build reads local files. It does n
 python3 -m venv .venv/build
 .venv/build/bin/python -m pip install setuptools==84.2.1 wheel==0.48.0 packaging==26.4
 .venv/build/bin/python scripts/package.py
-(cd dist && shasum -a 256 -c SHA256SUMS-0.5.0.txt)
+(cd dist && shasum -a 256 -c SHA256SUMS-0.5.1.txt)
 ```
 
-On Linux, `sha256sum -c SHA256SUMS-0.5.0.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
+On Linux, `sha256sum -c SHA256SUMS-0.5.1.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
 
 | File | Contents |
 | --- | --- |
-| `agent-eval-studio-0.5.0-source.zip` | Developer tree with tests, documentation and integration examples |
-| `agent_eval_studio-0.5.0.tar.gz` | Python source distribution |
-| `agent_eval_studio-0.5.0-py3-none-any.whl` | Offline SDK, CLI, web UI and the seven built-in examples |
-| `agent-eval-studio-0.5.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
-| `SHA256SUMS-0.5.0.txt` | Hashes of the four files above |
+| `agent-eval-studio-0.5.1-source.zip` | Developer tree with tests, documentation and integration examples |
+| `agent_eval_workbench-0.5.1.tar.gz` | Python source distribution |
+| `agent_eval_workbench-0.5.1-py3-none-any.whl` | Offline SDK, CLI, web UI and the seven built-in examples |
+| `agent-eval-workbench-0.5.1.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
+| `SHA256SUMS-0.5.1.txt` | Hashes of the four files above |
 
 The inventory covers the wheel. Audit your interpreter, container image and optional integrations separately. The model weights, original Telecom data and third-party SDKs are separate downloads.
 

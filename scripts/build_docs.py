@@ -150,7 +150,11 @@ class Edition:
         self.root = root.resolve()
         project = self.source("pyproject.toml").read_text(encoding="utf-8")
         version = re.search(r'^version = "([\w.+-]+)"$', project, re.M)
-        if not version or 'name = "agent-eval-studio"' not in project:
+        name = re.search(r'^name = "([\w.-]+)"$', project, re.M)
+        if not version or not name or name[1] not in {
+            "agent-eval-studio",  # historical checkouts
+            "agent-eval-workbench",
+        }:
             raise ValueError(f"Expected Agent Eval Studio sources at {root}")
         self.version = version[1]
         self.prefix = "v0.4.0/" if baseline else ""

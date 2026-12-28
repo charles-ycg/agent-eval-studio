@@ -1,4 +1,4 @@
-include README_CN.md README.en.md 项目总览.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include PYPI.md README_CN.md README.en.md 项目总览.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
 include CODE_OF_CONDUCT.md GOVERNANCE.md MAINTAINERS.md ROADMAP.md CITATION.cff NOTICE
 include .gitignore .env.example .dockerignore Dockerfile compose.yaml
 recursive-include .github *.md *.yml

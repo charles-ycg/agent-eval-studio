@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-**0.5.0** includes [seven offline examples](docs/demo.md), [single-agent and team comparisons](docs/value.md), [event links](docs/lineage.md) and opt-in [model capture](docs/models.md). See the [changelog](CHANGELOG.md) for changes by version.
+**0.5.1** includes [seven offline examples](docs/demo.md), [single-agent and team comparisons](docs/value.md), [event links](docs/lineage.md) and opt-in [model capture](docs/models.md). See the [changelog](CHANGELOG.md) for changes by version.
 
 ## Work to pick up
 
