@@ -6,7 +6,7 @@
 
 用 Python 接入自己的智能体，或导入已有的执行轨迹。在同一批任务上对比单个智能体、串行团队和并行团队，看协作如何影响任务质量、耗时和费用。
 
-[快速开始](#第一次评测) · [观看演示](docs/assets/walkthrough-zh.gif) · [接入自己的智能体](#接入自己的智能体) · [模型 API](#调用模型-api) · [使用手册](项目总览.md) · [参与贡献](CONTRIBUTING.md#first-contribution)
+[快速开始](#第一次评测) · [观看演示](docs/assets/walkthrough-zh.gif) · [接入自己的智能体](#接入自己的智能体) · [模型 API](#调用模型-api) · [使用手册](项目总览.md) · [参与贡献](CONTRIBUTING.md#first-contribution) · [在线体验](https://agent-eval-studio-demo.tut65069.chatgpt.site)
 
 [![从智能体或已有轨迹，到用例对齐、评分取证和报告复核](docs/assets/architecture-zh.svg)](docs/architecture.md)
 

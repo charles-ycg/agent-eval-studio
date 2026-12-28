@@ -6,7 +6,7 @@
 
 Connect your agents in Python or import recorded traces. Run the same tasks with a single agent, a sequential team and a parallel team to see how collaboration affects quality, latency and cost.
 
-[Quick start](#quick-start) · [Watch the demo](docs/assets/walkthrough.gif) · [Python SDK](#connect-your-agent) · [Model APIs](#call-a-model-api) · [Docs](README.en.md) · [Contribute](CONTRIBUTING.md#first-contribution)
+[Quick start](#quick-start) · [Watch the demo](docs/assets/walkthrough.gif) · [Python SDK](#connect-your-agent) · [Model APIs](#call-a-model-api) · [Docs](README.en.md) · [Contribute](CONTRIBUTING.md#first-contribution) · [Try online demo](https://agent-eval-studio-demo.tut65069.chatgpt.site)
 
 [![From Python agents or captured events to aligned tasks, evidence and a shared report](docs/assets/architecture-en.svg)](docs/architecture.md)
 
