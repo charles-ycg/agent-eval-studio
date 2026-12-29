@@ -176,10 +176,15 @@ Selectors such as `where` and `then` are nonempty objects. All fields must match
 | `before` | `where`, `then`, optional `all` | Both occur. The first match precedes the first follow-up. Set `"all": true` to require every match before that follow-up. |
 | `same` | `where`, `then`, `path` | The first match on each side has the same nonempty value. Check order separately. |
 | `equals` | `where`, `path`, `value` | At least one match has the expected value. |
+| `model_answer` | `where`, `metric`, `value`, plus `options` for `choice` and `choice_likelihood` | Exactly one `answer` at the selected turn. The selector must contain only `type` and `turn`. The [graded answer](model-evaluation.md) matches `value`. |
 | `at_least` | `where`, `path`, `value` | At least one match, and every matched value is numeric and meets the minimum. |
 | `contains` | `where`, `path`, `value`, optional `whole_token` | A matched string contains the target text, or a list contains it as an exact element. |
 | `chain` | `key`, `steps`, optional `same_fields` | At least one matching chain. Every observed key completes each step exactly once, in order. |
 | `judge` | `rubric` | A [judge](#add-a-judge) returns a positive verdict with evidence. |
+
+**Model answers.** `exact`, `number`, `json` and `choice` read only `data.text`. For both multiple-choice metrics, set `options` to the number of choices (2–26) and `value` to the correct uppercase letter.
+
+`choice_likelihood` reads only `data.option_logprobs`, with one nonpositive natural log probability per label in A, B, … order. The unique highest score wins. For example, `[-2.4, -0.6]` selects B. In native traces the check returns `unknown` if the array is missing, its length or values are invalid, the probabilities sum to more than `1 + 1e-5`, or the highest scores tie. Scoring [raw model files](model-evaluation.md#choice-likelihood) still rejects malformed scores.
 
 **Text boundaries.** For `contains`, set `"whole_token": true` to reject adjacent ASCII letters, digits and underscores. `KB-17` then excludes `KB-170` and `KB-17_rev`. A leading digit also disallows an immediately preceding `.`, `+`, `-` or `−`. A trailing digit disallows a following decimal point and digit.
 

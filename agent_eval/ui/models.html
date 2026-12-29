@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Agent Eval Studio · Model evaluation">Agent Eval Studio · 基模评测</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/models.css">
+  <script src="/models.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="logo"><img src="/logo.svg" alt="" width="28" height="28">Agent Eval Studio</div>
+    <nav aria-label="工作台" data-en-aria-label="Workbench">
+      <a href="/" data-en-href="/?lang=en" data-en="Experiments">实验对比</a>
+      <a href="/models" data-en-href="/models?lang=en" aria-current="page" data-en="Models">基模评测</a>
+    </nav>
+    <span class="local" data-en="Local replay">本地回放</span>
+    <a id="language" href="/models?lang=en" data-en-href="/models" aria-label="切换到英语" data-en-aria-label="Switch to Chinese" data-en="中文">EN</a>
+    <button id="connect" data-en="Datasets &amp; scoring">数据集与接入</button>
+    <button id="upload" class="primary" aria-describedby="fileHint" title="可多选同题集的原始运行文件" data-en-title="Choose one or more raw runs of the same dataset" data-en="Import JSON">导入 JSON</button>
+    <input id="files" type="file" accept=".json,application/json" multiple hidden>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1 data-en="Model evaluation">基模评测</h1>
+      <div class="dataset-info"><span class="tag base" id="origin" hidden></span><span id="dataset"></span></div>
+    </div>
+    <div class="tools">
+      <button id="demo" data-en="Replay demo">重放示例</button>
+      <button id="exportJSON" disabled data-en="Export JSON">导出 JSON</button>
+    </div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <small id="numberNote" hidden data-en="This browser can round large integers or decimals. Export the full score report for exact values.">浏览器可能舍入大整数或小数，精确值请查看导出的完整评分报告。</small>
+  <p id="loading" role="status" data-en="Scoring recorded answers locally…">正在本地重评原始回答…</p>
+  <div id="results" hidden>
+    <section class="panel" aria-label="模型表现" data-en-aria-label="Model performance">
+      <div class="line board-head">
+        <div class="modes" role="group" aria-label="指标视图" data-en-aria-label="Metric view">
+          <button data-panel="overview" aria-pressed="true" data-en="Overview">模型对比</button>
+          <button data-panel="categories" aria-pressed="false" data-en="Categories">分类表现</button>
+          <button data-panel="resources" aria-pressed="false" data-en="Usage">资源用量</button>
+          <button data-panel="setup" aria-pressed="false" data-en="Details">配置与来源</button>
+          <button id="openPpl" aria-haspopup="dialog" data-en="Perplexity">困惑度</button>
+        </div>
+        <div id="legend"></div>
+      </div>
+      <div id="board"></div>
+      <div id="compare">
+        <label id="runLabel"><span data-en="Inspect">查看</span><select id="run"></select></label>
+        <span id="reference"></span>
+        <div id="changes"></div>
+      </div>
+    </section>
+    <section class="panel desk" aria-labelledby="caseHeading">
+      <div class="rail">
+        <h2 id="caseHeading" data-en="Answer comparison">逐题对照</h2>
+        <div class="filters">
+          <label class="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+            </svg>
+            <input type="search" id="search" aria-label="搜索题目、编号或回答" placeholder="题目或回答" data-en-aria-label="Search questions, IDs or answers" data-en-placeholder="Search">
+          </label>
+          <select id="group" aria-label="按分类筛选" data-en-aria-label="Filter by category"></select>
+          <select id="filter" aria-label="按结果筛选" data-en-aria-label="Filter by outcome"></select>
+          <small id="count" role="status"></small>
+        </div>
+      </div>
+      <div class="work">
+        <aside id="list" aria-label="题目" data-en-aria-label="Questions"></aside>
+        <div id="focus">
+          <select id="picker" aria-label="选择题目" data-en-aria-label="Select question"></select>
+          <section id="detail" aria-label="回答与证据" data-en-aria-label="Answers and evidence"></section>
+        </div>
+      </div>
+    </section>
+  </div>
+  <p id="fileHint" data-en="Import raw runs of the same dataset and scoring method (2 MiB total). Replaying generated answers or choice log probabilities stays local and needs no API key. Scores are unofficial.">可同时导入同一题集、同一评分方式的多份原始运行文件（合计 2 MiB 以内）。生成回答和选项对数概率均可在本地重评，无需密钥，不调用模型。结果不代表官方榜单成绩。</p>
+</main>
+<dialog id="ppl" aria-labelledby="pplTitle">
+  <form method="dialog" class="section-title">
+    <h2 id="pplTitle" data-en="Reference text perplexity">原文困惑度</h2>
+    <button data-en="Close">关闭</button>
+  </form>
+  <p data-en="Import recorded log probabilities of the reference tokens or segment totals. PPL = exp(total NLL / scored tokens). Compare only with the same corpus, tokenizer and context protocol.">导入原文 token 的对数概率或分段损失。PPL = exp(总负对数似然 / 计分 token 数)。仅在语料、分词器和上下文协议相同时比较。</p>
+  <div class="tools">
+    <button id="pplImport" class="primary" data-en="Import likelihood JSON">导入似然 JSON</button>
+    <input id="pplFile" type="file" accept=".json,application/json" hidden>
+    <button id="pplDemo" data-en="Replay demo">重放示例</button>
+    <button id="pplRaw" disabled data-en="Download input">下载原始数据</button>
+    <button id="pplExport" disabled data-en="Export scores">导出评分</button>
+  </div>
+  <p id="pplStatus" role="status"></p>
+  <div id="likelihood"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog" class="section-title">
+    <h2 id="guideTitle" data-en="Datasets &amp; scoring">数据集与接入</h2>
+    <button data-en="Close">关闭</button>
+  </form>
+  <form id="attachForm" novalidate>
+    <fieldset id="attachFields" aria-labelledby="attachTitle">
+      <div class="line">
+        <h3 id="attachTitle" data-en="Score local files">离线评分</h3>
+        <label><span data-en="Method">评分方式</span>
+          <select id="protocol" aria-describedby="predictionHint">
+            <option value="offline" data-en="Generated answers">生成回答</option>
+            <option value="choice-likelihood" data-en="Choice likelihood">选项似然</option>
+          </select>
+        </label>
+      </div>
+      <div class="attach-files">
+        <label><span id="datasetLabel" data-en="Dataset">题集</span>
+          <span class="pick-file">
+            <span aria-hidden="true" data-en="Choose file">选择文件</span>
+            <span aria-hidden="true" id="datasetSelection"></span>
+            <input required id="datasetFile" type="file" accept=".json,.jsonl,application/json" aria-labelledby="datasetLabel" aria-describedby="datasetHint">
+          </span>
+          <small id="datasetHint" data-en="JSON with name, version, split and items, or an array of questions or JSONL.">含 name、version、split、items 的 JSON，或题目数组、JSONL。</small>
+        </label>
+        <label><span id="predictionsLabel" data-en="Predictions · one file per run">回答文件 · 每组一份，可多选</span>
+          <span class="pick-file">
+            <span aria-hidden="true" data-en="Choose files">选择文件</span>
+            <span aria-hidden="true" id="predictionSelection"></span>
+            <input required id="predictionFiles" type="file" multiple accept=".json,.jsonl,application/json" aria-labelledby="predictionsLabel" aria-describedby="predictionHint nameHint">
+          </span>
+          <small id="predictionHint"></small>
+        </label>
+      </div>
+      <p id="nameHint" data-en="2 MiB total. File names without extensions become run names in the report and exports. The first is the reference.">合计上限 2 MiB。回答文件名去掉扩展名后作为运行名写入报告和导出文件，首组为基准。</p>
+      <p id="runNames" role="status"></p>
+      <div class="tools">
+        <div id="sampleFiles">
+          <button type="button" id="sampleSet" disabled data-en="Sample dataset ↓">示例题集 ↓</button>
+          <div id="samplePredictions"></div>
+        </div>
+        <button id="attachScore" type="submit" class="primary" data-en="Score files">开始评分</button>
+      </div>
+    </fieldset>
+    <p id="attachBusy" role="status" hidden data-en="Scoring locally…">正在本地评分…</p>
+    <p id="attachError" role="alert" tabindex="-1" hidden></p>
+  </form>
+  <div class="line">
+    <h3 data-en="Dataset catalog &amp; CLI">题集目录与命令行</h3>
+    <button id="sampleRuns" disabled data-en="Sample for Import JSON ↓">完整示例（用于导入 JSON）↓</button>
+  </div>
+  <h3 data-en="1. Prepare a dataset">1. 准备题集</h3>
+  <div id="catalog" role="status"></div>
+  <h3 data-en="2. Attach existing answers or capture a run">2. 导入已有回答或采集一组</h3>
+  <p data-en="Offline · Use a JSON array with id and text or error for every question.">离线接入可用 JSON 数组，每题提供 id 和 text 或 error。</p>
+  <pre>python3 -m agent_eval model attach dataset.json predictions.json --name baseline --output baseline.json</pre>
+  <details>
+    <summary data-en="Base models · compare choice log probabilities">预训练模型 · 比较选项对数概率</summary>
+    <p data-en="Use an all-choice dataset. Provide id and option_logprobs per question, in label order (‘ A’, ‘ B’, …) including the leading space. Do not mix these runs with generated replies.">请选择全为选择题的题集。每题提供 id 和 option_logprobs，依次记录标签「 A」「 B」等的条件对数概率，标签前保留一个空格。请与生成回答分开对比。</p>
+    <pre>python3 -m agent_eval model attach dataset.json scores.json --name base --protocol choice-likelihood --output base.json</pre>
+  </details>
+  <p data-en="For new answers, set EVAL_MODEL_URL, EVAL_MODEL_NAME, EVAL_MODEL_PROTOCOL and optionally EVAL_MODEL_KEY. Each run below sends at most 12 requests and may incur charges.">需要新回答时，设置 EVAL_MODEL_URL、EVAL_MODEL_NAME 和 EVAL_MODEL_PROTOCOL，按需注入 EVAL_MODEL_KEY。下方每组最多发出 12 次请求，可能产生费用。</p>
+  <pre>python3 -m agent_eval model run dataset.json --name baseline --max-requests 12 --output baseline.json</pre>
+  <h3 data-en="3. Compare on the same questions">3. 同题对照</h3>
+  <p data-en="Switch models, then record a second run. Import both raw JSON files together or score them offline in the CLI. The first run is the reference.">切换模型后再采集一组。一起导入两份原始 JSON，或用命令行离线评分。首组作为基准。</p>
+  <pre>python3 -m agent_eval model run dataset.json --name candidate --max-requests 12 --output candidate.json
+python3 -m agent_eval model score baseline.json candidate.json --summary</pre>
+</dialog>
+<dialog id="downloads" aria-labelledby="downloadTitle">
+  <form method="dialog" class="section-title">
+    <h2 id="downloadTitle" data-en="Export JSON">导出 JSON</h2>
+    <button data-en="Close">关闭</button>
+  </form>
+  <p data-en="All runs are included, regardless of filters. Check questions and replies for sensitive data before sharing.">导出全部运行，不受筛选影响。分享前请检查题目与回答中的敏感信息。</p>
+  <button id="raw" data-en="Raw runs · reimport to rescore">原始运行文件 · 可重新导入评分</button>
+  <button id="scores" data-en="Full score report · for review only">完整评分报告 · 仅供查阅</button>
+</dialog>
+</body>
+</html>

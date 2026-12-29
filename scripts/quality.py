@@ -31,6 +31,11 @@ def check_install(folder):
         "ui/logo.svg",
         "ui/replay.js",
         "ui/replay.css",
+        "ui/models.html",
+        "ui/models.js",
+        "ui/models.css",
+        "model_demo.json",
+        "language_demo.json",
         "team.json",
     ):
         assert (package / asset).is_file(), asset
@@ -96,6 +101,14 @@ def check_install(folder):
         == 2
     )
     cli("record", "--help")
+    model_file = folder / "model.json"
+    cli("model", "demo", "--output", model_file)
+    result = json.loads(cli("model", "score", model_file))
+    assert result["dataset"]["count"] == 12 and len(result["runs"]) == 2
+    ppl = json.loads(cli("model", "ppl"))
+    assert ppl["model"].startswith("SmolLM2-135M@") and ppl["tokens"] == 111
+    choices = json.loads(cli("model", "score", ROOT / "examples/smollm2-options.json"))
+    assert choices["runs"][0]["summary"]["coverage"] == 0.5
 
     retry = folder / "retry.json"
     retry.write_bytes(
@@ -133,10 +146,16 @@ def main():
         ],
         check=True,
     )
-    for script in ("app.js", "history.js", "replay.js"):
+    for script in ("app.js", "history.js", "replay.js", "models.js"):
         subprocess.run(["node", "--check", "agent_eval/ui/" + script], check=True)
     subprocess.run(
-        ["node", "--test", "tests/workbench.test.cjs", "tests/replay.test.cjs"],
+        [
+            "node",
+            "--test",
+            "tests/workbench.test.cjs",
+            "tests/replay.test.cjs",
+            "tests/model_ui.test.cjs",
+        ],
         check=True,
     )
     # Keep the order of set iteration stable when comparing branch reports.

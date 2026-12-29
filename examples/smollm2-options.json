@@ -1,0 +1,65 @@
+{
+  "schema": "agent-eval.model.v1",
+  "dataset": {
+    "name": "studio-mini",
+    "version": "1",
+    "split": "test",
+    "items": [
+      {
+        "id": "m02",
+        "category": "logic",
+        "prompt": "Four jobs run one at a time. Build must finish before both Test and Scan. Deploy must run after both Test and Scan. Which order is valid?",
+        "metric": "choice",
+        "choices": [
+          "Scan, Build, Test, Deploy",
+          "Build, Scan, Deploy, Test",
+          "Build, Test, Scan, Deploy",
+          "Test, Build, Deploy, Scan"
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "m07",
+        "category": "logic",
+        "prompt": "发布必须通过检查。除此之外，分支是 main 和已获人工批准这两个条件至少要满足一个。哪次发布符合要求？",
+        "metric": "choice",
+        "choices": [
+          "检查通过，分支是 dev，已获批准",
+          "检查未通过，分支是 main，已获批准",
+          "检查通过，分支是 dev，未获批准",
+          "检查未通过，分支是 main，未获批准"
+        ],
+        "answer": "A"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "name": "SmolLM2-135M",
+      "model": "SmolLM2-135M",
+      "version": "model@sha256:6507a8d629dfed642c500593d1beaae58b351cc84adb37cac0664fd81aac9953 tokenizer@sha256:3a7b83761e8f12f2cf8998515601102a1fbfef4e13a90d171b468f568ae8f669",
+      "predictions": [
+        {
+          "id": "m02",
+          "option_logprobs": [
+            -1.880591869354248,
+            -1.755591869354248,
+            -1.380591869354248,
+            -1.380591869354248
+          ]
+        },
+        {
+          "id": "m07",
+          "option_logprobs": [
+            -1.2038359642028809,
+            -1.7038359642028809,
+            -1.7038359642028809,
+            -1.7038359642028809
+          ]
+        }
+      ],
+      "protocol": "choice-likelihood",
+      "dataset_sha256": "e3a61f95ad46493d49ea989d65c92c8cb4b06c9ad2237a6c48b6a2626cd18ee6"
+    }
+  ]
+}

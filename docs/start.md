@@ -4,6 +4,10 @@
 
 ## First case · 运行首例
 
+For [direct model evaluation](model-evaluation.md), use a checkout containing `agent_eval/model_cli.py` or a wheel built from that checkout. The published v0.5.0 wheel supports the agent examples below.
+
+使用[基模评测](model-evaluation.md)请确认源码包含 `agent_eval/model_cli.py`，或从这份源码构建安装包。下方 Agent 示例也适用于已发布的 v0.5.0。
+
 Clone the [repository](https://github.com/charles-ycg/agent-eval-studio) or unpack its source archive. Enter the directory containing `pyproject.toml`. Python 3.10+ is sufficient. On Windows replace `python3` with `py -3`. The tests below work offline.
 
 克隆[仓库](https://github.com/charles-ycg/agent-eval-studio)或解压源码包，进入包含 `pyproject.toml` 的源码根目录。第一条命令验证能通过的任务，第二条验证能定位错误的任务。Windows 可用 `py -3` 代替 `python3`。

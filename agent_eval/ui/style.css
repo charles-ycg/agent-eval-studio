@@ -67,7 +67,8 @@ textarea{width:100%;height:54vh;margin:12px 0;cursor:text;font:13px/1.65 var(--m
 [hidden]{display:none!important}
 nav,.tools,.record{display:flex;align-items:center;gap:8px}
 nav{margin-right:auto}
-nav button{border:0;border-radius:7px;font-weight:550;color:var(--sub);padding:8px 14px}
+nav :is(button,a){border:0;border-radius:7px;font-size:13px;font-weight:550;color:var(--sub);padding:8px 14px;text-align:center;text-decoration:none}
+nav a:hover{color:var(--accent);background:#f1f5ff}
 nav [aria-current]{color:var(--accent);background:var(--soft)}
 .tools,.intro,.end{flex-wrap:wrap}
 .tools button{white-space:nowrap}
@@ -310,7 +311,7 @@ code,pre,.info,.case,.check,.answer,.evidence,.event,#origin{overflow-wrap:anywh
   .logo{font-size:16px;margin-right:3px;gap:8px}
   nav,.bar,.tools,.modes,#summary{gap:4px}
   .bar{padding:9px 0}
-  .bar button,nav button{padding:6px 9px}
+  .bar button,nav :is(button,a){padding:6px 9px}
   #report .intro{margin:14px 0}
   #report .intro h1{font-size:16px;gap:4px}
   #report .intro .tools button{padding:6px 8px;font-size:12px}
@@ -343,6 +344,9 @@ code,pre,.info,.case,.check,.answer,.evidence,.event,#origin{overflow-wrap:anywh
   .wide #picker{margin:13px 15px 0}
   .variant{gap:7px;padding:9px 12px;font-size:12px}
 }
+@media(min-width:691px) and (max-width:760px){
+  html:lang(en) .bar :is(button,nav a){padding-inline:4px;font-size:12px}
+}
 @media(max-width:690px){
   .wrap{width:calc(100% - 22px)}
   .logo{margin-right:auto;font-size:15px}
@@ -350,15 +354,15 @@ code,pre,.info,.case,.check,.answer,.evidence,.event,#origin{overflow-wrap:anywh
   .bar{gap:6px}
   #language{margin-left:auto;padding:4px}
   .bar .logo{margin-right:0}
-  html:lang(en) .bar button{font-size:11px;padding-inline:5px}
+  html:lang(en) .bar :is(button,nav a){font-size:11px;padding-inline:5px}
   html:lang(en) .bar .logo{font-size:14px;gap:5px}
   html:lang(en) .check{flex-wrap:wrap}
   html:lang(en) .check strong{flex:1 1 50%}
   html:lang(en) .variant :nth-child(5):before{content:"Pass "}
   html:lang(en) .variant :nth-child(6):not(.base):before{content:"Change "}
   nav{order:4;width:100%;justify-content:space-between}
-  nav button{flex:1}
-  .bar button{padding:6px 7px;font-size:12px}
+  nav :is(button,a){flex:1}
+  .bar :is(button,nav a){padding:6px 7px;font-size:12px}
   #report .intro{margin:12px 1px;gap:9px}
   #report .intro .tools,.rail,.comparison{width:100%}
   #report .intro .tools button{font-size:12px}
@@ -422,7 +426,7 @@ code,pre,.info,.case,.check,.answer,.evidence,.event,#origin{overflow-wrap:anywh
 }
 @media(max-width:380px){
   .bar{gap:5px}
-  .bar button{font-size:11px;padding:6px 5px}
+  .bar :is(button,nav a){font-size:11px;padding:6px 5px}
   .logo{font-size:14px;gap:4px}
   .case-matrix{--lead:102px;--end:62px}
   .check strong{flex-basis:90px}

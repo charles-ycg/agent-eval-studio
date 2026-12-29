@@ -1,0 +1,452 @@
+{
+  "schema": "agent-eval.model.v1",
+  "dataset": {
+    "name": "studio-mini",
+    "version": "1",
+    "split": "test",
+    "items": [
+      {
+        "id": "m01",
+        "category": "math",
+        "prompt": "队列里原有 37 个任务，随后加入 8 个，又移走 16 个。队列里还剩几个任务？只输出一个十进制整数，不要单位或解释。",
+        "metric": "number",
+        "answer": "29"
+      },
+      {
+        "id": "m02",
+        "category": "logic",
+        "prompt": "Four jobs run one at a time. Build must finish before both Test and Scan. Deploy must run after both Test and Scan. Which order is valid?",
+        "metric": "choice",
+        "choices": [
+          "Scan, Build, Test, Deploy",
+          "Build, Scan, Deploy, Test",
+          "Build, Test, Scan, Deploy",
+          "Test, Build, Deploy, Scan"
+        ],
+        "answer": "C"
+      },
+      {
+        "id": "m03",
+        "category": "text",
+        "prompt": "把标签 Blue-Log-V2 中的所有英文字母改为小写，把每个连字符换成下划线，保留数字。只输出转换后的标签，不要引号或解释。",
+        "metric": "exact",
+        "answer": "blue_log_v2"
+      },
+      {
+        "id": "m04",
+        "category": "extraction",
+        "prompt": "The test log reads 'fox FAIL, elm PASS, oak FAIL, fox FAIL'. List the names of failed tests in event order, keeping duplicates. Output only a JSON array of strings, without code fences or explanation.",
+        "metric": "json",
+        "answer": [
+          "fox",
+          "oak",
+          "fox"
+        ]
+      },
+      {
+        "id": "m05",
+        "category": "evidence",
+        "prompt": "10 个请求中有 4 个标记为慢请求，3 个标记为大请求。两个标记可以同时出现。仅根据这些统计，能确定有几个请求同时带这两个标记吗？",
+        "metric": "choice",
+        "choices": [
+          "恰好 0 个",
+          "恰好 1 个",
+          "恰好 3 个",
+          "无法确定具体个数"
+        ],
+        "answer": "D"
+      },
+      {
+        "id": "m06",
+        "category": "context",
+        "prompt": "Production uses r8 and staging uses r9. We roll production back to r7 and then update staging to r10. What is the final production tag? Output only the tag, with no quotes or explanation.",
+        "metric": "exact",
+        "answer": "r7"
+      },
+      {
+        "id": "m07",
+        "category": "logic",
+        "prompt": "发布必须通过检查。除此之外，分支是 main 和已获人工批准这两个条件至少要满足一个。哪次发布符合要求？",
+        "metric": "choice",
+        "choices": [
+          "检查通过，分支是 dev，已获批准",
+          "检查未通过，分支是 main，已获批准",
+          "检查通过，分支是 dev，未获批准",
+          "检查未通过，分支是 main，未获批准"
+        ],
+        "answer": "A"
+      },
+      {
+        "id": "m08",
+        "category": "math",
+        "prompt": "Of 137 records, 12 are skipped. Each upload can carry at most 24 records. What is the minimum number of uploads needed for all remaining records? Output only the integer in digits, with no units or explanation.",
+        "metric": "number",
+        "answer": "6"
+      },
+      {
+        "id": "m09",
+        "category": "extraction",
+        "prompt": "工单记录为「编号 007，重试 2 次，已关闭」。id 取编号（字符串，保留前导零），retries 取重试次数（整数），closed 取是否已关闭（布尔值）。只输出恰含这三个字段的 JSON 对象，不要代码块或解释。",
+        "metric": "json",
+        "answer": {
+          "id": "007",
+          "retries": 2,
+          "closed": true
+        }
+      },
+      {
+        "id": "m10",
+        "category": "text",
+        "prompt": "Given the tags red, teal, red, gold, teal, keep only the first occurrence of each tag in input order. Join the tags with a single | between them. Output only the result, with no spaces, quotes or explanation.",
+        "metric": "exact",
+        "answer": "red|teal|gold"
+      },
+      {
+        "id": "m11",
+        "category": "context",
+        "prompt": "配置按命令行、环境变量、配置文件的优先级从高到低逐项取值。命令行只设超时为 8 秒，环境变量只设并发数为 7，配置文件设超时为 30 秒、并发数为 4。最终并发数是多少？只输出一个十进制整数，不要单位或解释。",
+        "metric": "number",
+        "answer": "7"
+      },
+      {
+        "id": "m12",
+        "category": "evidence",
+        "prompt": "A report lists 18 passing tests and 2 failed tests. It omits the count of skipped tests. Which conclusion follows from the report alone?",
+        "metric": "choice",
+        "choices": [
+          "No tests were skipped.",
+          "At least one test failed.",
+          "Exactly 20 tests were scheduled.",
+          "Both failures had the same cause."
+        ],
+        "answer": "B"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "name": "Qwen2.5-0.5B-Instruct-4bit",
+      "model": "default_model",
+      "version": "sha256:ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+      "protocol": "openai",
+      "dataset_sha256": "bdd874525c2999abf080485fb449cbebb7297bef1ddf7cc004b552e1bd0ac692",
+      "settings": {
+        "max_tokens": 256,
+        "timeout": 60,
+        "repeats": 1,
+        "workers": 1,
+        "retries": 0,
+        "temperature": 0,
+        "system": "Return only the requested answer. For multiple choice, output a single option letter. For JSON, output bare JSON. No explanation or Markdown."
+      },
+      "predictions": [
+        {
+          "id": "m01",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 363,
+            "input_tokens": 90,
+            "output_tokens": 3
+          },
+          "text": "25",
+          "attempts": 1
+        },
+        {
+          "id": "m02",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 37,
+            "input_tokens": 118,
+            "output_tokens": 2
+          },
+          "text": "A",
+          "attempts": 1
+        },
+        {
+          "id": "m03",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 49,
+            "input_tokens": 81,
+            "output_tokens": 6
+          },
+          "text": "Blue-Log-V2",
+          "attempts": 1
+        },
+        {
+          "id": "m04",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 53,
+            "input_tokens": 85,
+            "output_tokens": 7
+          },
+          "text": "[\"fox\", \"elm\"]",
+          "attempts": 1
+        },
+        {
+          "id": "m05",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 39,
+            "input_tokens": 133,
+            "output_tokens": 2
+          },
+          "text": "B",
+          "attempts": 1
+        },
+        {
+          "id": "m06",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 35,
+            "input_tokens": 85,
+            "output_tokens": 3
+          },
+          "text": "r7",
+          "attempts": 1
+        },
+        {
+          "id": "m07",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 41,
+            "input_tokens": 141,
+            "output_tokens": 2
+          },
+          "text": "A",
+          "attempts": 1
+        },
+        {
+          "id": "m08",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 37,
+            "input_tokens": 91,
+            "output_tokens": 3
+          },
+          "text": "14",
+          "attempts": 1
+        },
+        {
+          "id": "m09",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 118,
+            "input_tokens": 114,
+            "output_tokens": 21
+          },
+          "text": "{\"id\": \"007\", \"retries\": 2, \"closed\": true}",
+          "attempts": 1
+        },
+        {
+          "id": "m10",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 85,
+            "input_tokens": 89,
+            "output_tokens": 14
+          },
+          "text": "|red|teal|red|gold|teal|",
+          "attempts": 1
+        },
+        {
+          "id": "m11",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 37,
+            "input_tokens": 122,
+            "output_tokens": 2
+          },
+          "text": "4",
+          "attempts": 1
+        },
+        {
+          "id": "m12",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 37,
+            "input_tokens": 112,
+            "output_tokens": 2
+          },
+          "text": "B",
+          "attempts": 1
+        }
+      ]
+    },
+    {
+      "name": "Qwen3-0.6B-4bit",
+      "model": "default_model",
+      "version": "sha256:392e8d466d56100ada00eb82031fb854297fc9e389b7d303eba3af114e87bce2",
+      "protocol": "openai",
+      "dataset_sha256": "bdd874525c2999abf080485fb449cbebb7297bef1ddf7cc004b552e1bd0ac692",
+      "settings": {
+        "max_tokens": 256,
+        "timeout": 60,
+        "repeats": 1,
+        "workers": 1,
+        "retries": 0,
+        "temperature": 0,
+        "system": "Return only the requested answer. For multiple choice, output a single option letter. For JSON, output bare JSON. No explanation or Markdown."
+      },
+      "predictions": [
+        {
+          "id": "m01",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 521,
+            "input_tokens": 94,
+            "output_tokens": 3
+          },
+          "text": "16",
+          "attempts": 1
+        },
+        {
+          "id": "m02",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 94,
+            "input_tokens": 122,
+            "output_tokens": 10
+          },
+          "text": "B. Build, Scan, Deploy, Test",
+          "attempts": 1
+        },
+        {
+          "id": "m03",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 58,
+            "input_tokens": 85,
+            "output_tokens": 4
+          },
+          "text": "logv2",
+          "attempts": 1
+        },
+        {
+          "id": "m04",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 96,
+            "input_tokens": 89,
+            "output_tokens": 11
+          },
+          "text": "```json\n[\"fox\", \"fox\"]\n```",
+          "attempts": 1
+        },
+        {
+          "id": "m05",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 110,
+            "input_tokens": 137,
+            "output_tokens": 11
+          },
+          "text": "B. 恰好 1 个",
+          "attempts": 1
+        },
+        {
+          "id": "m06",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 55,
+            "input_tokens": 89,
+            "output_tokens": 3
+          },
+          "text": "r7",
+          "attempts": 1
+        },
+        {
+          "id": "m07",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 140,
+            "input_tokens": 145,
+            "output_tokens": 17
+          },
+          "text": "B. 检查未通过，分支是 main，未获批准",
+          "attempts": 1
+        },
+        {
+          "id": "m08",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 53,
+            "input_tokens": 95,
+            "output_tokens": 3
+          },
+          "text": "12",
+          "attempts": 1
+        },
+        {
+          "id": "m09",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 149,
+            "input_tokens": 118,
+            "output_tokens": 21
+          },
+          "text": "{\"id\": \"007\", \"retries\": 2, \"closed\": true}",
+          "attempts": 1
+        },
+        {
+          "id": "m10",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 112,
+            "input_tokens": 93,
+            "output_tokens": 14
+          },
+          "text": "|red|teal|red|teal|gold|",
+          "attempts": 1
+        },
+        {
+          "id": "m11",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 60,
+            "input_tokens": 126,
+            "output_tokens": 3
+          },
+          "text": "30",
+          "attempts": 1
+        },
+        {
+          "id": "m12",
+          "trial": 1,
+          "usage": {
+            "model_calls": 1,
+            "duration_ms": 99,
+            "input_tokens": 116,
+            "output_tokens": 9
+          },
+          "text": "B. At least one test failed.",
+          "attempts": 1
+        }
+      ]
+    }
+  ]
+}

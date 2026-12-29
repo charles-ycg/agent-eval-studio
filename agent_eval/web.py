@@ -10,6 +10,10 @@ from urllib.parse import urlencode
 
 from .examples import load_example
 from .inputs import InputError, compact_json, loads
+from .likelihood import perplexity
+from .model_data import SCHEMA
+from .model_eval import attach_files, model_report
+from .public_benchmarks import catalog
 from .reporting import comparable_history, compare_outcomes, experiment, is_report, prepare, report
 from .review import compare_tasks, review, task_runs
 from .selectors import text
@@ -51,6 +55,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self.send_error(404)
+        if self.path == "/api/model/catalog":
+            return self._send(compact_json(catalog()).encode())
+        if self.path in ("/api/model/demo", "/api/model/language-demo"):
+            path = "model_demo.json" if self.path.endswith("/demo") else "language_demo.json"
+            return self._send((ROOT / path).read_bytes())
         if self.path.startswith("/api/"):
             return self._api("GET", None)
         if self.path == "/input.json" and getattr(self.server, "startup_input", None) is not None:
@@ -62,6 +71,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(json.dumps(data, ensure_ascii=False, indent=2).encode())
             return
         files = {"/": ("ui/index.html", "text/html"),
+                 "/models": ("ui/models.html", "text/html"),
+                 "/models.css": ("ui/models.css", "text/css"),
+                 "/models.js": ("ui/models.js", "text/javascript"),
                  "/logo.svg": ("ui/logo.svg", "image/svg+xml"),
                  "/history.js": ("ui/history.js", "text/javascript"),
                  "/replay.js": ("ui/replay.js", "text/javascript"),
@@ -72,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
                  "/order.json": ("order.json", "application/json"),
                  "/swarm.json": ("swarm.json", "application/json"),
                  "/demo.json": ("demo.json", "application/json")}
-        route = "/" if self.path.startswith("/?") else self.path
+        route = self.path.split("?", 1)[0] if self.path.startswith(("/?", "/models?")) else self.path
         if route not in files:
             return self.send_error(404)
         path, mime = files[route]
@@ -103,6 +115,15 @@ class Handler(BaseHTTPRequestHandler):
     def _api(self, method, data):
         lang = "en" if self.path.endswith("?lang=en") else "zh"
         try:
+            if method == "POST" and self.path in ("/api/model/attach", "/api/model/attach?lang=en"):
+                raw = compact_json(attach_files(data)).encode()
+                if len(raw) > MAX_BYTES:
+                    return self._error("Combined runs exceed 2 MiB. Use model attach and model score.", 413)
+                return self._send(raw)
+            if method == "POST" and self.path in ("/api/model/preview", "/api/model/preview?lang=en"):
+                return self._send(compact_json(model_report(data, lang=lang, web=True)).encode())
+            if method == "POST" and self.path in ("/api/model/ppl", "/api/model/ppl?lang=en"):
+                return self._send(compact_json(perplexity(data, lang=lang)).encode())
             if method == "POST" and self.path in ("/api/preview", "/api/preview?lang=en"):
                 recorded = _recorded(data)
                 view = review(data, lang=lang) if recorded else experiment(data, lang=lang)
@@ -205,6 +226,7 @@ class Handler(BaseHTTPRequestHandler):
 def serve(port, db=None, *, path=None, lang="zh"):
     """Serve a snapshot of the chosen input. URL parameters never specify a file path."""
     query = {}
+    page = ""
     raw = None
     if path is not None:
         with Path(path).open("rb") as stream:
@@ -213,7 +235,14 @@ def serve(port, db=None, *, path=None, lang="zh"):
             raise InputError("Input exceeds 2 MiB. Use score or compare." if lang == "en"
                              else "输入超过 2 MiB，请使用 score 或 compare")
         data = loads(raw, lang=lang)
-        if _recorded(data):
+        first = data[0] if isinstance(data, list) and data else data
+        if isinstance(first, dict) and first.get("schema") == SCHEMA:
+            model_report(data, lang=lang, web=True)
+            page = "models"
+        elif isinstance(first, dict) and first.keys() == {"dataset", "runs"}:
+            raise InputError("To replay a model evaluation, open the raw file from model run, attach or demo."
+                             if lang == "en" else "重评模型请打开 model run、attach 或 demo 导出的原始运行文件。")
+        elif _recorded(data):
             review(data, lang=lang)
         else:
             prepare(data, lang=lang)
@@ -231,7 +260,7 @@ def serve(port, db=None, *, path=None, lang="zh"):
         except sqlite3.Error as exc:
             raise OSError(f"无法打开工作台数据库，请检查路径和其他工作台进程 ({exc})") from exc
         with closing(store) as httpd.store:
-            print(f"http://127.0.0.1:{httpd.server_port}/{suffix}", flush=True)
+            print(f"http://127.0.0.1:{httpd.server_port}/{page}{suffix}", flush=True)
             try:
                 httpd.serve_forever()
             except KeyboardInterrupt:

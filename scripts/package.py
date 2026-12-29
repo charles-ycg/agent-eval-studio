@@ -105,8 +105,13 @@ def main():
             "app.js",
             "replay.js",
             "replay.css",
+            "models.js",
+            "models.css",
+            "models.html",
         ):
             package.getinfo("agent_eval/ui/" + asset)
+        for asset in ("model_demo.json", "language_demo.json"):
+            package.getinfo("agent_eval/" + asset)
     with TemporaryDirectory() as tmp:
         raw = Path(tmp) / build_meta.build_sdist(tmp)
         files = [*sources(raw, meta["Version"]), wheel, bill(wheel, meta)]

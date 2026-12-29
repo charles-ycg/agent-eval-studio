@@ -90,7 +90,9 @@ jobs:
           docker compose up -d --build --wait
           curl -fsS http://127.0.0.1:8765/team.json -o "$RUNNER_TEMP/team.json"
           cmp agent_eval/team.json "$RUNNER_TEMP/team.json"
-          for file in app.js history.js replay.js; do
+          curl -fsS http://127.0.0.1:8765/models | cmp agent_eval/ui/models.html -
+          curl -fsS http://127.0.0.1:8765/api/model/demo | cmp agent_eval/model_demo.json -
+          for file in app.js history.js replay.js models.js models.css; do
             curl -fsS "http://127.0.0.1:8765/$file" -o "$RUNNER_TEMP/$file"
             cmp "agent_eval/ui/$file" "$RUNNER_TEMP/$file"
           done

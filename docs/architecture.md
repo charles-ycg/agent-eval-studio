@@ -4,6 +4,8 @@
 
 The Python SDK, CLI and local workbench share one scoring engine. Supply tasks, observed events and checks. It returns verdicts with event numbers, a release gate and changes against a reference. Python 3.10+ and the standard library suffice for replay.
 
+For [direct model evaluation](model-evaluation.md), each generated reply or label score vector becomes a two-event case. The [compiler](../agent_eval/model_eval.py) aligns question IDs and trials before scoring. The model view reads raw inputs in memory. [Reference-text loss](../agent_eval/likelihood.py) has a separate token denominator and never enters the task pass rate.
+
 ## What runs again
 
 | Change | Input to keep | Entry point |
@@ -87,11 +89,14 @@ Startup files, POST bodies and compact saved inputs each have a 2 MiB limit. Use
 | Contribution | Start here | Regression checks |
 | --- | --- | --- |
 | Add a framework | Export observed events in [integrations](../integrations). Add a [decoder](../agent_eval/adapters/__init__.py) only for a distinct input format. | [Parallel calls](../tests/test_parallel.py) · [Receiver input](../tests/test_autogen.py) |
+| Add a public benchmark | Pin the upstream size, revision and digest in [the catalog](../agent_eval/public_benchmarks.py). Verify the complete file, convert the documented split to [question records](../agent_eval/model_data.py) and keep licensing details with the sample. | [Source import](../tests/test_public_benchmarks.py) · [Scoring](../tests/test_model_eval.py) |
 | Add a transport | Keep model requests in [models](../agent_eval/models.py) separate from [capture](../agent_eval/record.py) and [judging](../agent_eval/judge.py). | [Protocols](../tests/test_models.py) · [Partial trials](../tests/test_record.py) |
 | Add a check | Compose [existing checks](format.en.md) first. Change validation and scoring together in [rules](../agent_eval/rules.py). Preserve missing fields in [selectors](../agent_eval/selectors.py). | [Rules](../tests/test_rules.py) · [Handoffs](../tests/test_chain.py) |
 | Extend review or statistics | Keep [links](../agent_eval/lineage.py), [outcomes](../agent_eval/analysis.py) and [paired usage](../agent_eval/value.py) separate. | [Replay](../tests/replay.test.cjs) · [Alignment](../tests/test_compare_reports.py) · [Costs](../tests/test_value.py) |
 
 ## 中文导读
+
+直接测模型时，先[准备固定题集](model-benchmarks.md)，再用接口采集或导入回答。每次答题转换为一条含提问和答复的轨迹，按题号、试次对齐后复用现有评分规则。工作台在内存中重评。[原文困惑度](model-evaluation.md#perplexity)单独按词元统计，不计入任务通过率。
 
 1. **采集**　[接入已有框架](../项目总览.md#轨迹接入)时保留调用编号、实际接收方和业务对象。要获取新答复，用[文本模型录制](../项目总览.md#录制模型答复)或[团队 API 示例](team-api.md)。内置远程裁判需单独启用，会发送标题、评判标准和整条轨迹。
 2. **重评**　[保存数据集版本](../项目总览.md#数据集和任务)后可离线复算。改规则时统一各组检查项，改程序时重新采集。查看历史报告会保留当时的判定。

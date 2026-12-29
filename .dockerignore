@@ -21,3 +21,8 @@ agent_eval/ui/**
 !agent_eval/order.json
 !agent_eval/swarm.json
 !agent_eval/team.json
+!agent_eval/model_demo.json
+!agent_eval/language_demo.json
+!agent_eval/ui/models.html
+!agent_eval/ui/models.css
+!agent_eval/ui/models.js
