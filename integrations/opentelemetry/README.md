@@ -9,7 +9,7 @@ the error.
 
 ## Run from the source root
 
-Use Python 3.10+ in a virtual environment. Only capture needs the optional
+Use Python 3.10+ in a virtual environment. Capture and saved replay use the optional
 [Python SDK](https://pypi.org/project/opentelemetry-sdk/1.46.2/). Skip installation if it is already available.
 
 ```sh
@@ -33,6 +33,29 @@ uses the same task and checks. All four decisions are `hold`.
 
 Omit `--summary` for the full report. With `--gate`, the comparison exits 1
 because all three candidates are blocked.
+
+## Replay saved synthetic spans
+
+The optional SDK also decodes span contexts and status values for replay. From
+the source root, use the checked-in synthetic fixture without recapturing:
+
+```sh
+mkdir -p traces
+python3 -B -m integrations.opentelemetry.replay integrations/opentelemetry/saved_review.json > traces/saved-reviews.json
+python3 -B -m agent_eval compare traces/saved-reviews.json --lang en --summary
+python3 -B -m unittest tests.test_opentelemetry_saved -v
+```
+
+The saved JSON is an object with a `variants` list. Each variant has a `name`
+(one of matched, crossed, missing and unresolved) and a `spans` list. Each
+span has the recipe name, synthetic integer `trace_id` and `span_id`,
+nanosecond `start_time` and `end_time`, status (`UNSET`, `OK`, `ERROR`),
+whitelisted `attributes`, editor `links` (trace ID, span ID and `demo.slot`)
+and `dropped_links`. The same `case(spans)` projector scores both capture and replay.
+Only this recipe's synthetic fields are supported; no raw prompts or arbitrary
+OTLP input are needed.
+
+无需重新采集即可回放已保存的合成 span。仅支持本示例字段；用 trace ID 和 span ID 关联，不按列表顺序猜测。
 
 ## Map your spans
 
