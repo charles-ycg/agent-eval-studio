@@ -18,8 +18,14 @@ NAV = (
     HANDBOOK,
     ("Install & run", "安装与排错", "docs/start.md"),
     ("Run a sample", "运行示例", "docs/demo.md"),
+    ("Workbench", "评测工作台", "docs/workbench.md"),
+    ("Playground", "在线调试", "docs/playground.md"),
+    ("Prompt library", "提示词库", "docs/prompt-library.md"),
+    ("Human review", "人工标注", "docs/annotation.md"),
     ("Evaluate", "评测"),
     ("Evaluate a model", "基模评测", "docs/model-evaluation.md"),
+    ("Compare via CLI", "CLI 对比", "docs/cli-compare.md"),
+    ("Bundled datasets", "内置数据集", "examples/datasets/README.md"),
     ("Public benchmarks", "公开题集", "docs/model-benchmarks.md"),
     ("SDK & traces", "数据格式", "docs/format.en.md", "docs/format.md"),
     ("Metrics", "评测指标", "docs/metrics.en.md", "docs/metrics.md"),
@@ -29,7 +35,7 @@ NAV = (
     ("Team API example", "多智能体 API 示例", "docs/team-api.md"),
     ("Models & judges", "模型与裁判", "docs/models.md"),
     ("CLI, SDK & HTTP", "接口速查", "docs/reference.md"),
-    ("Human review", "人工复核", "docs/review.md"),
+    ("Review a receipt", "核对取件回执", "docs/review.md"),
     ("Share results", "分享汇总", "docs/sharing.md"),
     ("Safe example traces", "构造脱敏样例", "examples/safe-trace.md"),
     ("Integrations", "接入框架"),
@@ -43,6 +49,7 @@ NAV = (
     ("LangGraph Swarm", "LangGraph Swarm", "integrations/swarm/README.md"),
     ("OpenTelemetry", "OpenTelemetry", "integrations/opentelemetry/README.md"),
     ("Experiments", "实验与对照"),
+    ("Real agent runs", "真实智能体实验", "benchmarks/field/README.md"),
     ("13 dimensions", "13 维评测", "benchmarks/dimensions/README.md"),
     ("Single vs. team", "单体与团队", "benchmarks/team_model/README.md"),
     ("Handoff experiment", "交接干预实验", "benchmarks/handoff_effect/README.md"),
@@ -78,6 +85,9 @@ NAV = (
     ("Offline guide", "离线文档站", "docs/site.md"),
 )
 PAGES = {page for row in NAV for page in row[2:]} | {
+    "benchmarks/field/PROTOCOL.md",
+    "benchmarks/field/RERUN.md",
+    "benchmarks/field/SOURCES.md",
     "benchmarks/tool_handoff/table.md",
     "MAINTAINERS.md",
     "GOVERNANCE.md",
@@ -96,6 +106,8 @@ ATTACHMENTS = {
     "agent_eval/demo.json",
     "agent_eval/model_demo.json",
     "agent_eval/language_demo.json",
+    "agent_eval/datasets/cli-regression.json",
+    "agent_eval/datasets/creative-prompts.json",
     "examples/language_sample.json",
     "examples/smollm2.sha256",
     "examples/smollm2-options.json",
@@ -123,6 +135,17 @@ ATTACHMENTS = {
     "benchmarks/tool_handoff/studio_checks.json",
     "benchmarks/tool_handoff/external.json",
     "benchmarks/tool_handoff/requirements-macos-arm64-py313.txt",
+    "benchmarks/field/requirements-langgraph.txt",
+    "benchmarks/field/requirements-crewai.txt",
+    "benchmarks/field/models4.sha256",
+    "benchmarks/field/evidence/SHA256SUMS",
+    "benchmarks/field/evidence/references.jsonl",
+    "benchmarks/field/evidence/qwen06-langgraph.jsonl",
+    "benchmarks/field/evidence/qwen06-crewai.jsonl",
+    "benchmarks/field/evidence/qwen06-external.json",
+    "benchmarks/field/evidence/qwen4-langgraph.jsonl",
+    "benchmarks/field/evidence/qwen4-crewai.jsonl",
+    "benchmarks/field/evidence/qwen4-external.json",
 }
 
 
@@ -157,7 +180,9 @@ class Edition:
         self.root = root.resolve()
         project = self.source("pyproject.toml").read_text(encoding="utf-8")
         version = re.search(r'^version = "([\w.+-]+)"$', project, re.M)
-        if not version or 'name = "agent-eval-studio"' not in project:
+        # Older source archives use the original distribution name.
+        name = re.search(r'^name = "agent-eval-(?:studio|workbench)"$', project, re.M)
+        if not version or not name:
             raise ValueError(f"Expected Agent Eval Studio sources at {root}")
         self.version = version[1]
         self.prefix = "v0.4.0/" if baseline else ""

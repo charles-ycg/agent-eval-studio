@@ -1,0 +1,28 @@
+#annotation .record{gap:10px 16px}
+#annotation .record>div{min-width:0;flex:1 1 140px}
+#annotation select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#annotation [role=status]{color:var(--sub);font-size:13px}
+.annotation-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);border-block:1px solid var(--line)}
+.annotation-evidence,.annotation-verdict{min-width:0;padding:20px;display:grid;align-content:start;gap:16px}
+.annotation-evidence{max-height:68vh;overflow:auto;overflow-wrap:anywhere}
+.annotation-evidence h3{color:var(--sub);font-size:13px;margin-bottom:6px}
+.annotation-evidence h3 small{font-weight:400}
+.annotation-evidence p{font-size:15px;line-height:1.65;white-space:pre-wrap}
+.annotation-evidence summary{cursor:pointer;color:var(--accent);font-weight:550;font-size:13px}
+.annotation-evidence pre{white-space:pre-wrap;background:var(--muted);border-radius:7px;padding:10px}
+.annotation-verdict{background:var(--muted);border-left:1px solid var(--line)}
+.annotation-verdict .line button{font-size:12px;padding:4px 8px}
+.annotation-verdict textarea{display:block;height:106px;margin:6px 0 0;background:white;font:inherit}
+.annotation-choices{display:flex;gap:6px;flex-wrap:wrap}
+.annotation-choices button{flex:1 0 auto;padding-inline:9px}
+.annotation-choices button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--soft);font-weight:600}
+.annotation-verdict .tools button{padding-inline:9px}
+.annotation-verdict .primary{margin-left:auto}
+@media(max-width:790px){
+  .annotation-body{grid-template-columns:minmax(0,1fr)}
+  .annotation-evidence,.annotation-verdict{padding:14px;gap:12px}
+  .annotation-verdict{border-left:0;border-top:1px solid var(--line)}
+  #annotation .record{padding:12px 14px}
+  #annotation select{order:1;width:100%}
+  #annotation .tools button{font-size:12px;padding:7px 9px}
+}

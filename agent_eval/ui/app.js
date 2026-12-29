@@ -27,7 +27,8 @@ function linkLanguage(source) {
   if (source==="input") url.searchParams.set("input","1");
   else if (source) url.searchParams.set("example",source);
   // Keep the bare launch URL eligible to show the latest completed run.
-  if (experiment || params.has("input") || params.has("example")) history.replaceState(null,"",url.href);
+  if (page==="evaluations" || experiment || params.has("input") || params.has("example"))
+    history.replaceState(null,"",url.href);
   setLanguageLink(url);
   $("language").onclick=$("modelsLink").onclick=source ? null : ()=>confirm(t(
     "离开此页可能会丢失当前预览。已保存的数据集和任务会保留。继续吗？",
@@ -36,12 +37,14 @@ function linkLanguage(source) {
 
 const labels = english ?
   {all:"All cases",blocked:"Not passed",pass:"Pass",fail:"Fail",critical:"Critical",unknown:"Unknown",
+   handoff:"Passed, check handoff",
    fixed:"Fixed",regressed:"Regressed",same:"Unchanged",inconclusive:"Inconclusive",still_failing:"Still failing"} :
   {all:"全部用例",blocked:"未通过",pass:"通过",fail:"失败",critical:"严重违规",unknown:"证据不足",
+   handoff:"已通过，交接待核对",
    fixed:"已修复",regressed:"退化",same:"未变",inconclusive:"无法比较",still_failing:"仍失败"};
 const ordinaryFailure=t("普通失败","Noncritical failures");
 let dataset = "", report, selected, active, experiment, referenceIndex, variantIndex, selectedPair;
-let page = "report", request = 0, timer, sourceName = "", datasetName = "";
+let pendingView, page = "report", request = 0, timer, sourceName = "", datasetName = "";
 
 function node(tag, cls, ...parts) {
   const el = document.createElement(tag);
@@ -64,6 +67,13 @@ function metric(key,name,value,style="") {
 }
 function summary(s) {
   const paired = s.baseline_pass !== null;
+  const filter=$("filter"), previous=filter.value;
+  const results=choices(t("本组判定","Current result"),"blocked","pass","fail","critical","unknown");
+  const review=report.rows.some(row=>failedHandoffIndex(row)>=0);
+  if (review) results.append(new Option(labels.handoff,"handoff"));
+  filter.replaceChildren(new Option(labels.all,"all"),results);
+  if (paired) filter.append(choices(t("对照变化","Change vs. reference"),"regressed","fixed","inconclusive"));
+  if (previous && (previous!=="handoff" || review)) filter.value=previous;
   $("summary").replaceChildren(
     metric("pass",t("通过率 · ","Pass rate · ")+s.pass+"/"+s.total,(100*s.pass/s.total).toFixed(1)+"%")
   );
@@ -237,7 +247,12 @@ function choices(label,...keys) {
 let mode = "inspect";
 const modes = document.querySelectorAll("[data-mode]");
 
+function failedHandoffIndex({candidate}) {
+  if (candidate.status!=="pass") return -1;
+  return candidate.checks.findIndex(c=>c.required===false && !c.critical && c.status==="fail" && c.where?.type==="handoff");
+}
 function primaryCheck(row) {
+  if ($("filter").value==="handoff") return failedHandoffIndex(row);
   const checks=row.candidate.checks;
   for (const matches of [
     c=>c.critical && c.status==="fail",
@@ -254,6 +269,7 @@ function primaryCheck(row) {
 
 function showMode(next) {
   mode=next;
+  if (page==="report") globalThis.StudioShell?.activate(mode==="trace"?"traces":"report");
   list();
 }
 function revealCase() {
@@ -465,7 +481,7 @@ function detail(row) {
       $("detail").querySelector(".rule-select").focus({preventScroll:true});
     };
   } else heading=node("h3","",check.label);
-  const toggle=mode==="trace"?t("返回排查","Back to case"):paired?t("查看双轨","Compare traces"):t("查看轨迹","View trace");
+  const toggle=mode==="trace"?t("返回排查","Back to case"):paired?t("对比步骤","Compare traces"):t("查看轨迹","View trace");
   const section=node("div","line section-title",heading,
     button(toggle,()=>{
       showMode(mode==="trace"?"inspect":"trace");
@@ -527,6 +543,7 @@ function list() {
   const repeated=duplicateQuestions(report.rows);
   const rows=report.rows.filter(r=>(!group || r.group===group) &&
     (filter==="blocked" ? r.candidate.status!=="pass" :
+      filter==="handoff" ? failedHandoffIndex(r)>=0 :
       filter==="all" || r.change===filter || r.candidate.status===filter) &&
     matchesSearch(r,query)).sort((a,b)=>priority(a)-priority(b));
   $("count").textContent=rows.length+"/"+report.rows.length;
@@ -677,7 +694,7 @@ function matrix(variants, comparable) {
   $("matrix").hidden=variants.length===1;
   const paired=comparable && variants.length>1;
   document.querySelector('[data-mode="grid"]').hidden=!paired;
-  document.querySelector('[data-mode="trace"]').textContent=paired?t("双轨对照","Compare traces"):t("执行轨迹","Trace");
+  document.querySelector('[data-mode="trace"]').textContent=paired?t("对比步骤","Compare traces"):t("执行轨迹","Trace");
   $("toggleMatrix").setAttribute("aria-expanded","false");
   const grid=$("variants");
   grid.hidden=true;
@@ -803,6 +820,8 @@ function inputControls(enabled) {
 
 function openReport(raw, text, title, {savedName="", comparable=true, sourceKey="", original}={}) {
   const result=parseReport(raw);
+  if (experiment && globalThis.StudioAnnotation?.confirmReplace()===false) return;
+  const destination=pendingView;
   $("numberNote").hidden=!!JSON.rawJSON;
   const recorded=original!==undefined;
   if (recorded) title=t("只读报告 · ","Read-only report · ")+title;
@@ -841,8 +860,7 @@ function openReport(raw, text, title, {savedName="", comparable=true, sourceKey=
   const source = variants.length>1 ? "" :
     [v.name===t("候选版","Candidate")?"":v.name,v.model,v.prompt,v.version].filter(Boolean).join(" / ");
   $("origin").textContent = [title,source].filter(Boolean).join("  /  ");
-  $("filter").replaceChildren(new Option(labels.all,"all"),choices(t("本组判定","Current result"),"blocked","pass","fail","critical","unknown"));
-  if (comparable && variants.length>1) $("filter").append(choices(t("对照变化","Change vs. reference"),"regressed","fixed","inconclusive"));
+  $("filter").value="all";
   mode="inspect";
   $("search").value=$("group").value="";
   $("editor").close();
@@ -856,6 +874,7 @@ function openReport(raw, text, title, {savedName="", comparable=true, sourceKey=
   showPair(comparable?0:-1,last,result.reports[last]);
   $("openExports").disabled=$("export").disabled=false;
   inputControls(!recorded);
+  if (destination) navigate(...destination);
 }
 
 class InputError extends Error {}
@@ -951,22 +970,35 @@ function button(label,click,cls="") {
   btn.onclick=click;
   return btn;
 }
-function navigate(view) {
+function navigate(view,seed) {
   clearTimeout(timer);
   request++;
-  page=view;
+  pendingView=null;
+  const trace=view==="traces";
+  page=trace?"report":view;
   $("error").hidden=true;
-  for(const btn of document.querySelectorAll("[data-view]")) {
-    const enabled=btn.dataset.view===view;
-    if (enabled) btn.setAttribute("aria-current","page");
-    else btn.removeAttribute("aria-current");
-    $(btn.dataset.view).hidden=!enabled;
+  for (const section of document.querySelectorAll("main > section")) section.hidden=section.id!==page;
+  $("edit").hidden=page!=="report" || !dataset;
+  $("upload").hidden=!["report","datasets","evaluations","overview"].includes(page);
+  const library=view==="datasets" ? selectLibrary(seed) : null;
+  globalThis.StudioShell?.activate(view,library);
+  globalThis.StudioLab?.open(view,seed);
+  globalThis.StudioCatalog?.open(library);
+  if (!experiment && (["report","overview","annotation"].includes(page) || library==="bad")) {
+    if (view!=="report") pendingView=[view,seed];
+    return initial();
   }
-  if (view==="report") {
-    if (!experiment) initial();
-    else syncPair();
+  if (page==="report") {
+    syncPair();
+    if (trace || mode==="trace") showMode(trace?"trace":"inspect");
     return;
   }
+  if (view==="overview") return overview();
+  if (view==="evaluations") return evaluations();
+  if (view==="annotation")
+    return StudioAnnotation.open(experiment.reports[variantIndex],experiment.variants[variantIndex].name,selected);
+  if (library==="bad") return badCases();
+  if (view!=="tasks" && library!=="custom") return;
   update(async()=>{
     const rows=await api("/api/"+view);
     rows.sort((a,b)=>b.id-a.id);
@@ -974,6 +1006,8 @@ function navigate(view) {
   });
 }
 const examples={
+  tools:["单体工具调用 · 合成轨迹","Agent tools · Synthetic traces in Chinese"],
+  single:["单 Agent · Qwen3","Single agent · Qwen3"],
   team:["单体与团队 · Qwen3","Single vs. team · Qwen3"],
   handoff:["并行取件 · 回执核对","Parallel pickups"],
   demo:["协作示例 · 合成轨迹","Collaboration · Synthetic traces"],
@@ -1010,7 +1044,7 @@ document.addEventListener("keydown", e=>{
     tip.hidden=true;
   }
 });
-for(const btn of document.querySelectorAll("[data-view]")) btn.onclick=()=>navigate(btn.dataset.view);
+for (const btn of document.querySelectorAll("[data-library]")) btn.onclick=()=>navigate("datasets",btn.dataset.library);
 $("refreshSets").onclick=$("selectSet").onclick=()=>navigate("datasets");
 $("refreshTasks").onclick=()=>navigate("tasks");
 $("store").onclick=$("storeCurrent").onclick=store;
@@ -1022,7 +1056,11 @@ $("toggleMatrix").onclick=()=>{
   $("variants").hidden=!$("variants").hidden;
   $("toggleMatrix").setAttribute("aria-expanded",String(!$("variants").hidden));
 };
-$("group").onchange=$("filter").onchange=list;
+$("group").onchange=list;
+$("filter").onchange=()=>{
+  if ($("filter").value==="handoff") active=null;
+  list();
+};
 $("search").oninput=list;
 $("picker").onchange=()=>{ selected=$("picker").value; active=null; list(); };
 for (const control of modes) control.onclick=()=>showMode(control.dataset.mode);
@@ -1059,11 +1097,13 @@ $("source").oninput=()=>{
 };
 $("close").onclick=$("editor").oncancel=()=>{
   $("editor").close();
-  navigate(page);
+  navigate(page==="report" && mode==="trace"?"traces":page);
 };
 $("save").onclick=()=>download($("source").value,"traces.json");
 $("run").onclick=()=>{
   $("invalid").hidden=true;
   score(()=>$("source").value,t("本地编辑","Local edit"),{savedName:datasetName});
 };
-initial();
+if (globalThis.StudioShell) {
+  document.addEventListener("DOMContentLoaded",()=>navigate(StudioShell.initialView,StudioShell.initialView==="datasets"?params.get("library"):undefined));
+} else initial();

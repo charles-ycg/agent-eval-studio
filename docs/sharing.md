@@ -69,7 +69,7 @@ Use **Replay input** (`traces.json`) to rescore all variants with **Import JSON*
 
 ## Review saved judgments
 
-For two runs in the same database, choose [History → Compare runs](start.md#compare-two-saved-runs--跨任务对比) to compare saved verdicts in place.
+For two runs in the same database, choose [Run history → Compare runs](start.md#compare-two-saved-runs--跨任务对比) to compare saved verdicts in place.
 
 From the source root, save a complete report to a new file. The second command reads the original decisions, even for judge checks. It works for reports larger than the workbench limit, provided they fit in memory.
 

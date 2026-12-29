@@ -14,8 +14,23 @@ LangGraph Swarm (MIT), Copyright (c) 2025 LangChain, Inc.
 
 The source archives include scripted AutoGen and CrewAI traces, other SDK
 examples and support-ticket scores from AgentEvals 0.0.9 and DeepEval 4.3.7.
+The 120-task study includes short recorded answers from LangGraph and CrewAI
+using mlx-community Qwen3-0.6B-4bit and Qwen3-4B-Instruct-2507-4bit, plus
+results from AgentEvals, DeepEval and OpenEvals 0.2.6. It includes no models.
 
 Data sources for the experiments
+  SWE-bench Verified, Jimenez et al. and the Verified contributors
+    https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified
+    Derived counts of changed paths and test identifiers. The pinned dataset
+    card specifies no separate license. No issue text or patches are bundled.
+  HotpotQA, Zhilin Yang et al. (2018), CC BY-SA 4.0
+    https://hotpotqa.github.io/
+    https://creativecommons.org/licenses/by-sa/4.0/
+    Selected 60 yes/no questions from the distractor validation split and
+    mapped sentence annotations to article numbers for local evaluation.
+    The selected labels and page annotations remain under CC BY-SA 4.0.
+    Source questions and articles are separate downloads.
+  See benchmarks/field/SOURCES.md for the revisions, changes and checksums.
   tau2-bench Telecom statistics (MIT repository), Copyright (c) 2025 Sierra Research
   SALT-NLP/agent-collusion joint counts (MIT),
     Copyright (c) 2026 Xinrui Shi, Yanzhe Zhang, and Diyi Yang

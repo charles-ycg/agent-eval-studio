@@ -13,14 +13,49 @@ from .inputs import InputError, compact_json, loads
 from .likelihood import perplexity
 from .model_data import SCHEMA
 from .model_eval import attach_files, model_report
+from .playground import OFFLINE, Playground
 from .public_benchmarks import catalog
-from .reporting import comparable_history, compare_outcomes, experiment, is_report, prepare, report
+from .reporting import (
+    comparable_history,
+    compare_outcomes,
+    experiment,
+    is_report,
+    prepare,
+    report,
+)
 from .review import compare_tasks, review, task_runs
 from .selectors import text
 from .store import MAX_BYTES, DatasetTooLarge, Store
 
 ROOT = Path(__file__).parent
+LIBRARY = {
+    "/api/library/creative": "creative-prompts.json",
+    "/api/library/regression": "cli-regression.json",
+}
+
+
+def _subset(data, requested):
+    """Filter validated, aligned inputs by exact ID, keeping each variant's original order."""
+    if (not isinstance(requested, list) or not requested
+            or not all(text(key) for key in requested) or len(set(requested)) != len(requested)):
+        raise InputError("Select unique case IDs. 请选择不重复的用例编号。")
+    keep = set(requested)
+
+    def pick(cases):
+        selected = [case for case in cases if case["id"] in keep]
+        if len(selected) != len(keep):
+            raise InputError("Check the selected case IDs. 请核对所选用例编号。")
+        return selected
+
+    if isinstance(data, list):
+        return pick(data)
+    if "variants" in data:
+        return {**data, "variants": [{**v, "cases": pick(v["cases"])} for v in data["variants"]]}
+    return {**data, **{k: pick(data[k]) for k in ("baseline", "candidate") if k in data}}
+
+
 _COMPARE_TASKS = ("/api/compare-tasks", "/api/compare-tasks?lang=en")
+_PLAYGROUND = ("/api/playground", "/api/playground?lang=en")
 
 
 def _recorded(data):
@@ -32,11 +67,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Avoid logging paths and user-supplied content.
 
-    def _send(self, data, mime="application/json", code=200, *, comparable=True, recorded=False):
+    def _send(self, data, mime="application/json", code=200, *, comparable=True, recorded=False, session=None):
         self.send_response(code)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if session:
+            self.send_header("X-Playground-Session", session)
         if recorded:
             self.send_header("X-Agent-Eval-View", "report")
         if not comparable:
@@ -55,6 +92,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self.send_error(404)
+        if self.path in _PLAYGROUND:
+            lab = getattr(self.server, "playground", None)
+            return self._send(compact_json(lab.info if lab else OFFLINE).encode(),
+                              session=lab.session if lab else None)
+        if self.path in LIBRARY:
+            return self._send((ROOT / "datasets" / LIBRARY[self.path]).read_bytes())
+        if self.path == "/single.json":
+            team = load_example("team")
+            single = next(v for v in team["variants"] if v["name"] == "single")
+            return self._send(compact_json({**team, "variants": [single]}).encode())
+        if self.path == "/tools.json":
+            cases = _subset(load_example("demo"), ["CS-01", "WH-01", "CS-02", "KB-01", "WH-02"])
+            return self._send(compact_json(cases).encode())
         if self.path == "/api/model/catalog":
             return self._send(compact_json(catalog()).encode())
         if self.path in ("/api/model/demo", "/api/model/language-demo"):
@@ -76,6 +126,7 @@ class Handler(BaseHTTPRequestHandler):
                  "/models.js": ("ui/models.js", "text/javascript"),
                  "/logo.svg": ("ui/logo.svg", "image/svg+xml"),
                  "/history.js": ("ui/history.js", "text/javascript"),
+                 "/home.js": ("ui/home.js", "text/javascript"),
                  "/replay.js": ("ui/replay.js", "text/javascript"),
                  "/replay.css": ("ui/replay.css", "text/css"),
                  "/team.json": ("team.json", "application/json"),
@@ -84,6 +135,9 @@ class Handler(BaseHTTPRequestHandler):
                  "/order.json": ("order.json", "application/json"),
                  "/swarm.json": ("swarm.json", "application/json"),
                  "/demo.json": ("demo.json", "application/json")}
+        for module in ("shell", "lab", "annotation", "catalog"):
+            files[f"/{module}.js"] = (f"ui/{module}.js", "text/javascript")
+            files[f"/{module}.css"] = (f"ui/{module}.css", "text/css")
         route = self.path.split("?", 1)[0] if self.path.startswith(("/?", "/models?")) else self.path
         if route not in files:
             return self.send_error(404)
@@ -91,6 +145,11 @@ class Handler(BaseHTTPRequestHandler):
         self._send((ROOT / path).read_bytes(), mime)
 
     def do_POST(self):
+        if self.path in _PLAYGROUND:
+            try:
+                return self._playground()
+            except ConnectionError:
+                return  # The user may stop waiting while the model is still working.
         if not self._local() or not self.path.startswith("/api/"):
             return self.send_error(403)
         if self.headers.get_content_type() != "application/json":
@@ -108,6 +167,35 @@ class Handler(BaseHTTPRequestHandler):
                                    else "请提供包含 baseline 和 candidate 的有效 JSON。")
             return self._error(exc)
         self._api("POST", data)
+
+    def _playground(self):
+        en = self.path.endswith("?lang=en")
+        addr = f"127.0.0.1:{self.server.server_port}"
+        if self.headers.get_all("Host") != [addr] or self.headers.get_all("Origin") != ["http://" + addr]:
+            return self._error("Use the local workbench URL." if en else "请从本机工作台地址发送。", 403)
+        lab = getattr(self.server, "playground", None)
+        if not lab:
+            return self._error("Set EVAL_MODEL_URL and EVAL_MODEL_NAME, then restart with serve --playground."
+                               if en else "请设置 EVAL_MODEL_URL 和 EVAL_MODEL_NAME，再用 serve --playground 启动。", 403)
+        if self.headers.get_all("X-Playground-Session") != [lab.session]:
+            return self._error("Reload and confirm the destination again." if en else "请刷新页面并重新确认目标。", 403)
+        if len(self.headers.get_all("Content-Type", [])) != 1 or self.headers.get_content_type() != "application/json":
+            return self._error("Send application/json." if en else "请发送 application/json。", 415)
+        sizes = self.headers.get_all("Content-Length", [])
+        if len(sizes) != 1 or not re.fullmatch("[0-9]{1,10}", sizes[0]) or "Transfer-Encoding" in self.headers:
+            return self._error("Send one JSON body with Content-Length." if en else "请发送带 Content-Length 的 JSON。")
+        size = int(sizes[0])
+        if size > 96 * 1024:
+            return self._error("Request exceeds 96 KiB." if en else "请求超过 96 KiB。", 413)
+        try:
+            raw = self.rfile.read(size)
+            if len(raw) != size:
+                raise ValueError
+            data = loads(raw)
+        except (ValueError, RecursionError, OverflowError):
+            return self._error("Send valid UTF-8 JSON." if en else "请发送有效的 UTF-8 JSON。")
+        code, result = lab.send(data, en)
+        self._send(compact_json(result).encode(), code=code)
 
     def _error(self, exc, code=400):
         self._send(json.dumps({"error": str(exc)[:240]}).encode(), code=code)
@@ -213,8 +301,14 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST":
             if key is None:
                 if resource == "datasets":
-                    prepare(data.get("data"))
-                    return store.save_dataset(data.get("name"), data["data"])
+                    if data.keys() - {"name", "data", "case_ids"}:
+                        raise InputError("Use only name, data and optional case_ids. "
+                                         "仅支持 name、data 和可选的 case_ids。")
+                    inputs = data.get("data")
+                    prepare(inputs)
+                    if "case_ids" in data:
+                        inputs = _subset(inputs, data["case_ids"])
+                    return store.save_dataset(data.get("name"), inputs)
                 return store.submit(data.get("name"), data.get("dataset_id"), lang=data.get("lang", "zh"))
             if resource == "tasks" and action == "cancel":
                 return store.cancel(key)
@@ -223,9 +317,9 @@ class Handler(BaseHTTPRequestHandler):
         raise KeyError(self.path)
 
 
-def serve(port, db=None, *, path=None, lang="zh"):
+def serve(port, db=None, *, path=None, lang="zh", playground=False):
     """Serve a snapshot of the chosen input. URL parameters never specify a file path."""
-    query = {}
+    query = {"view": "playground"} if playground and path is None else {}
     page = ""
     raw = None
     if path is not None:
@@ -253,8 +347,13 @@ def serve(port, db=None, *, path=None, lang="zh"):
     db = db or Path.home() / ".agent-eval-studio" / "studio.sqlite3"
     # The container publishes this port on the host loopback interface only.
     host = "0.0.0.0" if os.environ.get("AGENT_EVAL_CONTAINER") == "1" else "127.0.0.1"
+    if playground and host != "127.0.0.1":
+        raise InputError("Run --playground on the host with AGENT_EVAL_CONTAINER unset." if lang == "en" else
+                         "请在宿主机上取消设置 AGENT_EVAL_CONTAINER 后再用 --playground 启动。")
+    lab = Playground(lang) if playground else None
     with ThreadingHTTPServer((host, port), Handler) as httpd:
         httpd.startup_input = raw
+        httpd.playground = lab
         try:
             store = Store(db, experiment)
         except sqlite3.Error as exc:

@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 from scripts import build_docs as site
 
@@ -32,6 +33,34 @@ class Page(HTMLParser):
 
 
 class DocsSiteTests(unittest.TestCase):
+    def test_architecture_diagrams_are_local_accessible_and_in_sync(self):
+        guide = (site.ROOT / "docs/architecture.md").read_text(encoding="utf-8")
+        for lang, name in (("en", "README.md"), ("zh", "README_CN.md")):
+            readme = (site.ROOT / name).read_text(encoding="utf-8")
+            for kind in ("architecture", "runtime"):
+                asset = f"assets/{kind}-{lang}.svg"
+                with self.subTest(asset=asset):
+                    self.assertIn(f"]({asset})", guide)
+                    svg = ElementTree.parse(site.ROOT / "docs" / asset).getroot()
+                    self.assertEqual(svg.get("role"), "img")
+                    self.assertTrue(svg.get("aria-labelledby"))
+                    for label in svg.get("aria-labelledby").split():
+                        self.assertTrue(svg.findtext(f".//*[@id='{label}']"))
+                    for element in svg.iter():
+                        self.assertNotIn(
+                            element.tag.split("}")[-1], ("script", "foreignObject")
+                        )
+                        self.assertFalse(
+                            any(k.endswith("href") for k in element.attrib)
+                        )
+                    if kind == "architecture":
+                        self.assertIn(f"](docs/{asset})", readme)
+                        layers = [g.get("id") for g in svg.iterfind(".//{*}g[@id]")]
+                        self.assertEqual(
+                            layers,
+                            ["model", "agent", "multi-agent", "production", "engine"],
+                        )
+
     def test_heading_ids_and_source_links(self):
         ids = set()
         self.assertEqual(
@@ -67,6 +96,22 @@ class DocsSiteTests(unittest.TestCase):
                 self.assertIn(edition.version, shell)
                 self.assertNotIn("v0.4.0/", shell)
 
+    def test_workbench_guides_in_both_menus(self):
+        edition = site.Edition(site.ROOT)
+        for page, zh in [("README.md", False), ("README_CN.md", True)]:
+            shell = site.layout(edition, None, page, "Guide", "", "")
+            for target, en_label, zh_label in [
+                ("docs/workbench.html", "Workbench", "评测工作台"),
+                ("docs/playground.html", "Playground", "在线调试"),
+                ("docs/prompt-library.html", "Prompt library", "提示词库"),
+                ("docs/annotation.html", "Human review", "人工标注"),
+                ("docs/cli-compare.html", "Compare via CLI", "CLI 对比"),
+                ("examples/datasets/README.html", "Bundled datasets", "内置数据集"),
+            ]:
+                with self.subTest(page=page, target=target):
+                    label = zh_label if zh else en_label
+                    self.assertIn(f'href="{target}">{label}</a>', shell)
+
     def test_reject_remote_images_and_unlisted_files(self):
         for url, image in [
             ("https://example.org/count.gif", True),
@@ -76,6 +121,8 @@ class DocsSiteTests(unittest.TestCase):
             ("/README.md", False),
             ("agent_eval/%2e%2e/.env", False),
             ("examples/my-recording.json", False),
+            ("agent_eval/datasets/private.json", False),
+            ("examples/datasets/private.json", False),
             ("agent_eval/judge.py", True),
         ]:
             with self.subTest(url=url), self.assertRaises(ValueError):
@@ -84,14 +131,33 @@ class DocsSiteTests(unittest.TestCase):
     def test_existing_output_is_preserved_and_optional_install_is_explicit(self):
         with TemporaryDirectory() as directory:
             output = Path(directory)
-            with patch.dict(sys.modules, {"markdown_it": None}):
-                with self.assertRaisesRegex(ValueError, "requirements-site.txt"):
-                    site.build(output)
+            with (
+                patch.dict(sys.modules, {"markdown_it": None}),
+                self.assertRaisesRegex(ValueError, "requirements-site.txt"),
+            ):
+                site.build(output)
             path = output / "index.html"
             path.write_bytes(b"existing")
             with self.assertRaisesRegex(ValueError, "empty"):
                 site.build(output)
             self.assertEqual(path.read_bytes(), b"existing")
+
+    def test_distribution_names_match_current_and_historical_guides(self):
+        for name in ("agent-eval-studio", "agent-eval-workbench", "unrelated"):
+            with self.subTest(name=name), TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "pyproject.toml").write_text(
+                    f'name = "{name}"\nversion = "0.6.0"\n', encoding="utf-8"
+                )
+                for filename in {*site.HOME, *site.HANDBOOK[2:]}:
+                    page = root / filename
+                    page.parent.mkdir(parents=True, exist_ok=True)
+                    page.touch()
+                if name == "unrelated":
+                    with self.assertRaisesRegex(ValueError, "Expected Agent Eval Studio"):
+                        site.Edition(root)
+                else:
+                    self.assertEqual(site.Edition(root).version, "0.6.0")
 
     def test_baseline_must_be_a_separate_versioned_checkout(self):
         with self.assertRaisesRegex(ValueError, "separate"):
@@ -150,6 +216,15 @@ class DocsSiteTests(unittest.TestCase):
             self.assertNotIn(
                 "Baseline fixture", html[(output / "index.html").resolve()]
             )
+            for name in (
+                "agent_eval/datasets/cli-regression.json",
+                "agent_eval/datasets/creative-prompts.json",
+                "examples/cli_compare.py",
+            ):
+                self.assertEqual(
+                    (output / "files" / (name + ".txt")).read_bytes(),
+                    (site.ROOT / name).read_bytes(),
+                )
             pages = {p: Page(body) for p, body in html.items()}
             for path, document in pages.items():
                 self.assertEqual(len(document.ids), len(set(document.ids)), path)

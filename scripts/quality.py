@@ -3,10 +3,12 @@
 python -m pip install '.[test]' coverage==7.13.4 ruff==0.17.8
 python -m pip install --require-hashes -r docs/requirements-site.txt
 python scripts/quality.py
+python -I scripts/quality.py --installed  # Only check an installed wheel.
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
 import sysconfig
@@ -23,26 +25,36 @@ def check_install(folder):
         "agent-eval.exe" if os.name == "nt" else "agent-eval"
     )
     package = Path(sysconfig.get_path("purelib")) / "agent_eval"
+    source = ROOT / "agent_eval"
+    assets = {
+        "ui/" + path.name
+        for path in (source / "ui").iterdir()
+        if path.suffix in {".js", ".css", ".svg"}
+    }
+    references = set()
+    for page in ("ui/index.html", "ui/models.html"):
+        html = (package / page).read_text(encoding="utf-8")
+        assert html == (source / page).read_text(encoding="utf-8"), page
+        for name in re.findall(r'(?:href|src)="(/[^"]+\.(?:css|js|svg))"', html):
+            references.add("ui" + name)
+    assert assets == references, assets ^ references
     for asset in (
-        "ui/history.js",
-        "ui/app.js",
-        "ui/index.html",
-        "ui/style.css",
-        "ui/logo.svg",
-        "ui/replay.js",
-        "ui/replay.css",
-        "ui/models.html",
-        "ui/models.js",
-        "ui/models.css",
+        *sorted(assets),
         "model_demo.json",
         "language_demo.json",
         "team.json",
+        "datasets/cli-regression.json",
+        "datasets/creative-prompts.json",
     ):
-        assert (package / asset).is_file(), asset
+        assert (package / asset).read_bytes() == (source / asset).read_bytes(), asset
 
     def cli(*args, code=0):
         result = subprocess.run(
-            [executable, *args], cwd=folder, capture_output=True, encoding="utf-8"
+            [executable, *args],
+            cwd=folder,
+            env={**os.environ, "PYTHONPATH": ""},
+            capture_output=True,
+            encoding="utf-8",
         )
         if result.returncode != code:
             raise SystemExit(
@@ -120,7 +132,7 @@ def check_install(folder):
     assert "| 先查再重试 | 3/3 |" in summary and "BLOCK (2/3 blocked" in summary
 
 
-def main():
+def check_source():
     os.chdir(ROOT)
     REPORTS.mkdir(parents=True, exist_ok=True)
     os.environ["COVERAGE_FILE"] = str(REPORTS / ".coverage")
@@ -146,18 +158,12 @@ def main():
         ],
         check=True,
     )
-    for script in ("app.js", "history.js", "replay.js", "models.js"):
-        subprocess.run(["node", "--check", "agent_eval/ui/" + script], check=True)
-    subprocess.run(
-        [
-            "node",
-            "--test",
-            "tests/workbench.test.cjs",
-            "tests/replay.test.cjs",
-            "tests/model_ui.test.cjs",
-        ],
-        check=True,
-    )
+    for script in sorted(Path("agent_eval/ui").glob("*.js")):
+        subprocess.run(["node", "--check", script], check=True)
+    tests = sorted(Path("tests").glob("*.test.cjs"))
+    if not tests:
+        raise SystemExit("No workbench tests found")
+    subprocess.run(["node", "--test", *tests], check=True)
     # Keep the order of set iteration stable when comparing branch reports.
     subprocess.run(
         [
@@ -187,9 +193,17 @@ def main():
         ],
         check=True,
     )
+    print(f"Source checks passed. Reports in {REPORTS}")
+
+
+def main():
+    if not sys.argv[1:]:
+        check_source()
+    elif sys.argv[1:] != ["--installed"]:
+        raise SystemExit("Usage: python scripts/quality.py [--installed]")
     with TemporaryDirectory() as folder:
         check_install(Path(folder))
-    print(f"Installed CLI checks passed. Reports in {REPORTS}")
+    print("Installed CLI and workbench assets passed.")
 
 
 if __name__ == "__main__":

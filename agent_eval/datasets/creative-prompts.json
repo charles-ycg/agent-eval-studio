@@ -1,0 +1,92 @@
+{
+  "name": "creative-prompts",
+  "version": "1",
+  "review": "human-blind",
+  "license": "MIT",
+  "items": [
+    {
+      "id": "creative-01",
+      "category": "svg",
+      "prompt": "为海边邮局设计一枚无字邮票，画一只鹈鹕骑自行车向右送信。长喙下的喉囊、踩上脚踏的脚和车筐里露出的信封都要能看清。只返回一份静态 SVG，画布为 480 × 320。只用基本几何图形、路径、分组和纯色。禁止脚本、事件处理器、动画、样式表、链接、外部资源和嵌入内容。",
+      "source": {
+        "title": "Simon Willison · Pelicans on a bicycle",
+        "url": "https://simonwillison.net/2024/Oct/25/pelicans-on-a-bicycle/"
+      },
+      "rubric": [
+        "仅交付一份 480 × 320 的无字静态 SVG，元素和资源符合题面限制。",
+        "能从长喙和下垂的喉囊辨认出鹈鹕，并能在车筐里辨认出信封。",
+        "鸟与自行车朝右，身体落在座位上方，至少一只脚接触脚踏，两个车轮由车架连接。"
+      ]
+    },
+    {
+      "id": "creative-02",
+      "category": "diagram",
+      "prompt": "Draw a plain ASCII interchange map for the three train lines A-X-Y-C, D-X-E and F-Y-G. Preserve the station order on each line. Use each station letter exactly once. Connect stations with horizontal dashes or vertical bars. Lines may meet only at shared stations. Give the map alone in at most 9 rows and at most 25 columns, using spaces for alignment.",
+      "source": {
+        "title": "London Transport Museum · Who designed the diagrammatic Tube map?",
+        "url": "https://library.ltmuseum.co.uk/portal/Default/en-GB/RecordView/Index/106"
+      },
+      "rubric": [
+        "The map fits the grid, uses only the requested ASCII characters and shows every station once.",
+        "Following the connectors recovers each line in its given station order, in either direction.",
+        "The two transfers are clear in a fixed-width font, with no gaps or unintended connections."
+      ]
+    },
+    {
+      "id": "creative-03",
+      "category": "fiction",
+      "prompt": "Tell a six-word science fiction story about a lighthouse receiving an unexpected reply. Include the word lighthouse. Let the last word reveal who replied. Output only six English words separated by spaces, each made of letters with optional trailing punctuation.",
+      "source": {
+        "title": "WIRED · Very Short Stories",
+        "url": "https://www.wired.com/2006/11/very-short-stories/"
+      },
+      "rubric": [
+        "Exactly six words meet the stated format and one is lighthouse, ignoring case and trailing punctuation.",
+        "The reader can infer a signal, an answer to it and a science fiction setting from the six words.",
+        "The final word identifies the sender of the reply and changes how the opening reads."
+      ]
+    },
+    {
+      "id": "creative-04",
+      "category": "explanation",
+      "prompt": "用学校食堂的菜单给小学生解释网页缓存。只写三句中文，第一句讲第二次看菜单为什么更快，第二句讲为什么会看到已经撤下的菜，第三句讲怎样拿到今天的菜单。三句都不能使用“网页”“缓存”“服务器”“刷新”这四个词。",
+      "source": {
+        "title": "Randall Munroe · xkcd 1133, Up Goer Five",
+        "url": "https://xkcd.com/1133/"
+      },
+      "rubric": [
+        "全文只有三句中文，避开四个禁用词，用小学生能懂的日常说法。",
+        "前两句用同一份菜单副本解释速度和过时的原因，能分清副本和食堂实际供应的菜。",
+        "末句给出从食堂获取最新菜单的具体做法，能解决第二句描述的问题。"
+      ]
+    },
+    {
+      "id": "creative-05",
+      "category": "storyboard",
+      "prompt": "一座海岛上的最后一所学校要把放学时刻寄往太空。给从未见过地球的听众设计三段依次播放的声音，只写中文文字分镜，不含对白或音乐。每段各占一行，写出声音和持续秒数，总长正好 30 秒。第四行写一种外星听众可能产生的误解，再指出哪段声音能帮助纠正它。",
+      "source": {
+        "title": "NASA Science · Golden Record Overview",
+        "url": "https://science.nasa.gov/mission/voyager/voyager-golden-record-overview/"
+      },
+      "rubric": [
+        "前面三行各有一段非语言、非音乐的声音描述和时长，总计 30 秒，另有一行说明。",
+        "三段声音的先后变化让人听出学生离校的过程，至少有一处可听见的海岛环境线索。",
+        "末行提出合理的误解，并说明片中某个具体声响如何帮助听众修正理解。"
+      ]
+    },
+    {
+      "id": "creative-06",
+      "category": "interface",
+      "prompt": "Invent a protocol for a talking toaster in a fictional café. Write exactly two plain English status lines. The first handles a fresh order with no bread loaded. The second handles a repeat of an order that already produced toast. Give each a distinct invented code, a dry joke in the toaster's voice and a safe next step for the customer. No executable commands.",
+      "source": {
+        "title": "L. Masinter · RFC 2324, Hyper Text Coffee Pot Control Protocol",
+        "url": "https://www.rfc-editor.org/rfc/rfc2324.html"
+      },
+      "rubric": [
+        "Exactly two plain text lines use different invented codes and match the two situations in order.",
+        "Each joke reads as the toaster speaking and helps the customer recognize the specific problem.",
+        "Each line gives a practical next step. The second avoids placing or toasting the same order again."
+      ]
+    }
+  ]
+}

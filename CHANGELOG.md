@@ -2,8 +2,20 @@
 
 ## Unreleased
 
+- The next distribution is `agent-eval-workbench` 0.6.0. The Python import `agent_eval` and the `agent-eval` command are unchanged. Use a [fresh environment](docs/start.md) to avoid a name clash with a different project.
+- [Replay LangGraph and CrewAI runs](benchmarks/field/README.md) on 60 original reading questions and 60 code change reviews. Inspect the draft separately from the final answer and check the same records with DeepEval, AgentEvals and OpenEvals.
+
+- Choose [model, agent, multi-agent or production evaluation](docs/architecture.md) from Evaluations. Replay redacted traces offline and inspect a simulated duplicate write. Built-in examples keep their URLs when opened from the evaluation picker.
+- [Compare runs](docs/workbench.md) from the sidebar and save selected cases for the next test. Find model testing, prompt editing and human review under More tools.
+- [Test one API question](docs/model-evaluation.md#one-request) with `model run studio-mini --ask-key --limit 1 --max-requests 1`. [Playground](docs/playground.md) requires explicit opt-in at startup and confirmation per request.
+- [Save and restore prompt versions](docs/prompt-library.md) in one browser. [Review agent cases](docs/annotation.md) and export human and automatic labels separately.
+- [Compare models through Codex CLI](docs/cli-compare.md) from source. The default plan previews 12 developer questions per model offline. [Six creative prompts](examples/datasets/README.md) include criteria for human review.
 - [Evaluate models directly](docs/model-evaluation.md). Replay local Qwen answers, compare model versions on matched questions, and inspect token loss and perplexity in a separate view.
 - Prepare JSON, JSONL and [pinned public datasets](docs/model-benchmarks.md). Fetch only on request. The distribution includes original examples and no third-party benchmark questions.
+
+下一版的 Python 包名为 `agent-eval-workbench`，版本为 0.6.0。命令和代码里的导入方式不变。请用[新建的虚拟环境](docs/start.md)，避免和另一个同名项目互相覆盖。
+
+新增[真实智能体实验](benchmarks/field/README.md#中文)。可以分别核对第一个智能体说了什么、第二个交出了什么答案。工作台里可以选出上次没做对的题，留着下次再测。测模型、改提示词、自己打分，都在「更多工具」里。
 
 ## 0.5.0
 
@@ -35,7 +47,7 @@
 - Open a [local trace](docs/format.en.md) with `agent-eval serve build.json --lang en`. The CLI validates the input and displays a link to an in-memory preview.
 - Compare configurations in the workbench, open a category or role, and jump to the events behind a failed check. The workbench and pickup example have [English and Chinese views](README.md).
 - Use [`analyze`](docs/metrics.en.md) for paired outcomes, evidence coverage, repeated trials and recorded usage. The exact paired test requires an explicit independence assumption.
-- Reproduce [two controlled comparisons](README.md#reproduce-the-comparisons), replay [τ²-Bench Telecom traces](benchmarks/tau2/README.md) and export handoffs from the [OpenAI Agents SDK](integrations/openai_agents/README.md).
+- Reproduce [two controlled comparisons](README.en.md#reproduce-the-comparisons), replay [τ²-Bench Telecom traces](benchmarks/tau2/README.md) and export handoffs from the [OpenAI Agents SDK](integrations/openai_agents/README.md).
 
 - Compare [one agent and two team designs](benchmarks/coordination/README.md), calibrate [agreement](examples/agreement.md) and record [replay speed](benchmarks/performance/README.md).
 - Export [counts without trace content](docs/sharing.md). Build [verified local packages](docs/distribution.md) with a runtime inventory.

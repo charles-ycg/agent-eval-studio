@@ -97,6 +97,11 @@ def main():
             name for name in package.namelist() if name.endswith(".dist-info/METADATA")
         )
         meta = BytesParser().parsebytes(package.read(metadata))
+        if meta["Name"] != "agent-eval-workbench":
+            raise ValueError("Unexpected PyPI distribution name")
+        description = (ROOT / "PYPI.md").read_text(encoding="utf-8").strip()
+        if meta.get_payload(decode=True).decode("utf-8").strip() != description:
+            raise ValueError("Wheel description differs from PYPI.md")
         for asset in (
             "index.html",
             "style.css",
@@ -108,13 +113,46 @@ def main():
             "models.js",
             "models.css",
             "models.html",
+            "shell.js",
+            "home.js",
+            "shell.css",
+            "lab.js",
+            "lab.css",
+            "annotation.js",
+            "annotation.css",
+            "catalog.js",
+            "catalog.css",
         ):
             package.getinfo("agent_eval/ui/" + asset)
-        for asset in ("model_demo.json", "language_demo.json"):
+        for asset in (
+            "model_demo.json",
+            "language_demo.json",
+            "datasets/cli-regression.json",
+            "datasets/creative-prompts.json",
+        ):
             package.getinfo("agent_eval/" + asset)
+        runtime = [
+            name for name in package.namelist() if name.startswith("agent_eval/")
+        ]
     with TemporaryDirectory() as tmp:
         raw = Path(tmp) / build_meta.build_sdist(tmp)
-        files = [*sources(raw, meta["Version"]), wheel, bill(wheel, meta)]
+        archive, source = sources(raw, meta["Version"])
+    # The developer ZIP is produced exclusively from the source distribution.
+    with zipfile.ZipFile(source) as dev:
+        for name in (
+            *runtime,
+            "README.md",
+            "PYPI.md",
+            "docs/cli-compare.md",
+            "docs/playground.md",
+            "docs/prompt-library.md",
+            "docs/annotation.md",
+            "docs/workbench.md",
+            "examples/datasets/README.md",
+            "examples/cli_compare.py",
+        ):
+            dev.getinfo("agent-eval-studio/" + name)
+    files = [archive, source, wheel, bill(wheel, meta)]
     checks = OUT / f"SHA256SUMS-{meta['Version']}.txt"
     checks.write_text("".join(f"{sha(p)}  {p.name}\n" for p in files), encoding="ascii")
     print(checks.read_text(encoding="ascii"))

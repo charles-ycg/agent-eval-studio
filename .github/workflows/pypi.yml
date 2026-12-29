@@ -1,0 +1,109 @@
+name: Publish to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version (e.g. 0.6.0)
+        type: string
+        required: true
+      commit:
+        description: Full 40-character commit SHA at the tip of main
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: pypi-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'charles-ycg/agent-eval-studio' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact: ${{ steps.stage.outputs.artifact-id }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Require a successful push build for the selected main commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Enter a version such as 0.6.0.'
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || fail 'Use the full workflow commit SHA.'
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$(gh api "$repo/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || fail 'Verify the latest main commit.'
+          run=$(gh api "$repo/actions/workflows/test.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" |
+            jq -er --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .workflow_runs[0] | select(.head_sha == $sha and .head_branch == "main"
+                and .head_repository.full_name == $repo and .event == "push"
+                and .status == "completed" and .conclusion == "success") | .id | numbers') ||
+            fail 'Wait for a successful tests push on this main commit.'
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Verified CI: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ci.outputs.run }}
+          name: python-distribution
+          path: ci
+      - name: Verify checksums and package metadata, then stage only wheel and sdist
+        shell: python3 -I {0}
+        run: |
+          import hashlib, os, shutil, tarfile, zipfile
+          from email.parser import BytesHeaderParser
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          prefix = f"agent_eval_workbench-{version}"
+          checks = Path(f"ci/SHA256SUMS-{version}.txt").read_text("ascii").splitlines()
+          wheel = Path(f"ci/{prefix}-py3-none-any.whl")
+          sdist = Path(f"ci/{prefix}.tar.gz")
+          Path("dist").mkdir()
+          for path in (wheel, sdist):
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if f"{digest}  {path.name}" not in checks:
+                  raise SystemExit(f"Checksum missing or incorrect for {path.name}")
+              if path == wheel:
+                  with zipfile.ZipFile(path) as archive:
+                      raw = archive.read(f"{prefix}.dist-info/METADATA")
+              else:
+                  with tarfile.open(path) as archive:
+                      raw = archive.extractfile(f"{prefix}/PKG-INFO").read()
+              meta = BytesHeaderParser().parsebytes(raw)
+              if meta["Name"] != "agent-eval-workbench" or meta["Version"] != version:
+                  raise SystemExit(f"Unexpected project or version in {path.name}")
+              print(digest, path.name)
+              shutil.copyfile(path, Path("dist") / path.name)
+      - id: stage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: needs.verify.outputs.artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

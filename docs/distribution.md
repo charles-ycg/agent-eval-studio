@@ -1,6 +1,6 @@
-# Build and verify 0.5.0
+# Build and verify 0.6.0
 
-These filenames use the version in `pyproject.toml`. A local build can include [unreleased changes](../CHANGELOG.md#unreleased) while retaining the previous version number. Verify the published artifacts against the checksums on their [GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0).
+Agent Eval Studio now builds the Python distribution `agent-eval-workbench`. The import remains `agent_eval` and the command remains `agent-eval`. Install in a new virtual environment to keep these separate from the unrelated `agent-eval-studio` project on PyPI. Until 0.6.0 is published on PyPI, use the source or a local build. The [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0) has its own checksums and uses the old filenames.
 
 [Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [Data and recording provenance](provenance.md) · [CI](../.github/workflows/test.yml)
 
@@ -10,20 +10,22 @@ Use a clean source tree with Python 3.13. The build reads local files. It does n
 python3 -m venv .venv/build
 .venv/build/bin/python -m pip install setuptools==84.2.1 wheel==0.48.0 packaging==26.4
 .venv/build/bin/python scripts/package.py
-(cd dist && shasum -a 256 -c SHA256SUMS-0.5.0.txt)
+(cd dist && shasum -a 256 -c SHA256SUMS-0.6.0.txt)
 ```
 
-On Linux, `sha256sum -c SHA256SUMS-0.5.0.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
+On Linux, `sha256sum -c SHA256SUMS-0.6.0.txt` works in `dist/`. Compare two clean builds under the same Python, build toolchain and compression library. ZIP and tar entry dates use a fixed epoch. File dates in the archives do not indicate a release date. Verify the checksum file through a trusted channel before relying on a downloaded build.
 
 | File | Contents |
 | --- | --- |
-| `agent-eval-studio-0.5.0-source.zip` | Developer tree with tests, documentation and integration examples |
-| `agent_eval_studio-0.5.0.tar.gz` | Python source distribution |
-| `agent_eval_studio-0.5.0-py3-none-any.whl` | Offline SDK, CLI, web UI and seven agent examples. This source tree also packages answer and likelihood recordings. |
-| `agent-eval-studio-0.5.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
-| `SHA256SUMS-0.5.0.txt` | Hashes of the four files above |
+| `agent-eval-studio-0.6.0-source.zip` | Developer tree with tests, documentation and integration examples |
+| `agent_eval_workbench-0.6.0.tar.gz` | Python source distribution with the project README and the package description |
+| `agent_eval_workbench-0.6.0-py3-none-any.whl` | Offline SDK, CLI, workbench, agent examples, recorded model answers and likelihoods |
+| `agent-eval-workbench-0.6.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel and its SHA-256. The core has no runtime Python package dependencies |
+| `SHA256SUMS-0.6.0.txt` | Hashes of the four files above |
 
 The inventory covers the wheel. Audit your interpreter, container image and optional integrations separately. The model weights, original Telecom data and third-party SDKs are separate downloads.
+
+The package page uses `PYPI.md` with absolute links. The repository and documentation site use `README.md`. Check both before sharing. If you publish to PyPI, select just the `.whl` and `.tar.gz` above. The developer ZIP, inventory and checksum file are for the GitHub release.
 
 ## Check before sharing
 
@@ -32,6 +34,15 @@ The inventory covers the wheel. Audit your interpreter, container image and opti
 3. Confirm the package version matches the [change log](../CHANGELOG.md) and [citation](../CITATION.cff). Start [Compose](container.md) on a clean host and verify it is reachable on loopback only.
 4. Review the [repository license](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository), [community health checklist](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/about-community-profiles-for-public-repositories), [OpenSSF criteria](https://www.bestpractices.dev/en/criteria/0) and [Open Source Definition](https://opensource.org/osd). Check the private reporting channel, dependency alerts, [push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) and access rules in the actual repository.
 5. Use the verified assets for a release only after approval. The workflow uploads build artifacts to its CI run. Publishing a package, issuing a release and signing the assets are separate actions.
+
+## Publish a verified build
+
+The [PyPI workflow](../.github/workflows/pypi.yml) runs only when a maintainer requests it. A push or merge never uploads a package to PyPI.
+
+1. In the GitHub repository, create the `pypi` environment and restrict it to `main`. On PyPI, register, verify your email and enable two-factor authentication.
+2. [Set up a pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for `agent-eval-workbench`. Enter owner `charles-ycg`, repository `agent-eval-studio`, workflow `pypi.yml`, environment `pypi`. This does not reserve the project name.
+3. Wait for a successful push build on `main`. In Actions, choose **Publish to PyPI**, select `main`, enter the version and the current 40-character commit SHA. Verify both before running it. The workflow checks the previous build's checksums, names and metadata. Only the upload job requests a short-lived publishing identity.
+4. Check the version, wheel and source hashes on PyPI and verify installation in a new environment before announcing availability.
 
 ## Repository metadata
 

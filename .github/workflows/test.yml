@@ -90,9 +90,13 @@ jobs:
           docker compose up -d --build --wait
           curl -fsS http://127.0.0.1:8765/team.json -o "$RUNNER_TEMP/team.json"
           cmp agent_eval/team.json "$RUNNER_TEMP/team.json"
+          curl -fsS http://127.0.0.1:8765/ | cmp agent_eval/ui/index.html -
           curl -fsS http://127.0.0.1:8765/models | cmp agent_eval/ui/models.html -
           curl -fsS http://127.0.0.1:8765/api/model/demo | cmp agent_eval/model_demo.json -
-          for file in app.js history.js replay.js models.js models.css; do
+          curl -fsS http://127.0.0.1:8765/api/library/regression | cmp agent_eval/datasets/cli-regression.json -
+          curl -fsS http://127.0.0.1:8765/api/library/creative | cmp agent_eval/datasets/creative-prompts.json -
+          for file in logo.svg style.css app.js history.js replay.js replay.css models.js models.css \
+                      shell.js shell.css home.js lab.js lab.css annotation.js annotation.css catalog.js catalog.css; do
             curl -fsS "http://127.0.0.1:8765/$file" -o "$RUNNER_TEMP/$file"
             cmp "agent_eval/ui/$file" "$RUNNER_TEMP/$file"
           done
@@ -148,6 +152,7 @@ jobs:
           (cd "$RUNNER_TEMP" && agent-eval compare --example team --lang en --summary | grep -F 'parallel')
           python -m pip install --no-index --no-deps --force-reinstall dist/*.whl
           cd "$RUNNER_TEMP"
+          python -I "$GITHUB_WORKSPACE/scripts/quality.py" --installed
           agent-eval score --example handoff --lang en --summary | grep -F 'binding (fail) #2 #4'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

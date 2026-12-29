@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="606" viewBox="0 0 1080 606" role="img" aria-labelledby="title desc">
+  <title id="title">输入、评分与复核的代码路径</title>
+  <desc id="desc">原始模型记录和智能体轨迹经过 Python 引擎判分。已评分的完整轨迹报告可以直接复核与对比，保留原来的判定。</desc>
+  <rect width="1080" height="606" rx="20" fill="#EFF5FC"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <g transform="translate(194 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="24" fill="#132B43" font-weight="650">模型答题记录</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">题集、实际回答或选项得分</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">model_experiment</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="24" fill="#132B43" font-weight="650">基模报告</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">正确率、覆盖率与重复表现</text>
+    </g>
+    <g transform="translate(540 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="24" fill="#132B43" font-weight="650">智能体与生产轨迹</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">单体、团队或脱敏任务</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">events / adapters</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="24" fill="#132B43" font-weight="650">轨迹报告</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">事件证据、角色与终态</text>
+    </g>
+    <g transform="translate(886 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="24" fill="#132B43" font-weight="650">已评分的轨迹报告</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">含检查项、原始事件和判定</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">score / compare</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="24" fill="#132B43" font-weight="650">配对分析</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">修复、退化与用量差异</text>
+    </g>
+    <rect x="33" y="182" width="668" height="219" rx="12" fill="#102A44"/>
+    <text x="367" y="224" font-size="26" fill="#FFFFFF" font-weight="680">共享评分引擎</text>
+    <path d="M222 285h41m-8-8 8 8-8 8m159-8h41m-8-8 8 8-8 8" fill="none" stroke="#6DADC5" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="137" y="278" font-size="22" fill="#8BE5D1" font-weight="630">规范输入</text>
+    <text x="137" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">prepare</text>
+    <text x="339" y="278" font-size="22" fill="#8BE5D1" font-weight="630">按题对齐</text>
+    <text x="339" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">align</text>
+    <text x="571" y="278" font-size="22" fill="#8BE5D1" font-weight="630">执行规则</text>
+    <text x="571" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">score_validated</text>
+    <path d="M59 337H675" stroke="#44637D" stroke-width="1.5"/>
+    <text x="367" y="375" font-size="20" fill="#D5E8FA" font-weight="500">每项检查保留判定和证据，按原始候选组计算门禁</text>
+    <rect x="725" y="182" width="322" height="219" rx="12" fill="#0D544F"/>
+    <text x="886" y="224" font-size="25" fill="#FFFFFF" font-weight="680">复核与重新对照</text>
+    <text x="886" y="260" font-size="20" fill="#BCF4E7" font-weight="500">核对整份报告</text>
+    <text x="886" y="286" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">review_report</text>
+    <text x="886" y="322" font-size="20" fill="#BCF4E7" font-weight="500">比较两份判定</text>
+    <text x="886" y="348" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">compare_reports</text>
+    <text x="886" y="382" font-size="19" fill="#DEFAF7" font-weight="500">沿用原判定，跳过评分</text>
+    <path d="M540 422h278q12 0 12 12v4m-7-7 7 7 7-7" fill="none" stroke="#49789C" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="270" y="580" font-size="20" fill="#365977" font-weight="570">按需保存原始输入与任务  ·  SQLite</text>
+    <text x="811" y="580" font-size="20" fill="#365977" font-weight="570">前端与自动化  ·  工作台 / CLI / CI</text>
+  </g>
+</svg>
