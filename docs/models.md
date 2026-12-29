@@ -8,6 +8,7 @@
 
 | Goal · 目标 | Entry point · 入口 | Data sent · 发送内容 |
 | --- | --- | --- |
+| Model benchmark · 基模评测 | [`model run`, `model score`, `model ppl`](model-evaluation.md) | Only `run` sends questions and optional system instructions. 评分时参考答案留在本机。 |
 | Replay · 离线回放 | `score`, `compare`, `analyze`, **Import JSON / 导入 JSON** | Local by default. 无需模型、密钥或外网。 |
 | Get a reply · 获取答复 | [`chat`](providers.md) | One text history to the selected model. 发送一次文本会话。 |
 | Capture trials · 采集轨迹 | `record` in Python or the CLI | One request per turn, with this trial's previous replies. 每轮发送本次会话历史，检查规则留在本地。 |

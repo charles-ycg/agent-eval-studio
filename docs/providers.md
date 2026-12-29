@@ -1,5 +1,7 @@
 # Model API guide · 模型 API 接入
 
+For [direct model evaluation · 基模评测](model-evaluation.md), use the same endpoint settings with `model run`. 选项似然和原文困惑度另需逐词元概率，普通对话接口不能提供所需证据。
+
 [Local Qwen, capture and judges · 本机 Qwen 与裁判](models.md) · [Team API · 团队采集](team-api.md) · [CLI / SDK / HTTP](reference.md)
 
 **Start offline.** From the source root, `python3 -m agent_eval score examples/recorded.json --lang en --summary --gate` replays [two real Qwen replies](../examples/recorded.json). Both trials pass. To get new replies, use `chat` for one request or `record` for replayable cases. Neither requires a vendor SDK.

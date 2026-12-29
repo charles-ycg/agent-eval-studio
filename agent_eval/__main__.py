@@ -8,6 +8,7 @@ from pathlib import Path
 from .analysis import analyze
 from .examples import EXAMPLES, load_example
 from .inputs import InputError, loads
+from . import model_cli
 from .record import record
 from .reporting import candidates, compare_reports, experiment, report
 from .review import review
@@ -32,6 +33,9 @@ def _diagnostic(exc, args):
         return "Could not read or write the file." if en else "文件读写失败。"
     if isinstance(exc, UnicodeError):
         return "Use UTF-8 encoded JSON." if en else "请使用 UTF-8 编码的 JSON。"
+    if args.command == "model":
+        return ("Check the dataset, model settings and sampling limits. See agent-eval model --help."
+                if en else "请检查题集、模型接口和采样参数，见 agent-eval model --help。")
     if args.command == "record":
         return ("Check EVAL_MODEL_URL, EVAL_MODEL_NAME, EVAL_MODEL_PROTOCOL and EVAL_MODEL_KEY. "
                 "Use a nonempty scenario list with id, title, group, checks and text-only turns." if en else
@@ -94,11 +98,22 @@ def _analysis(dataset, args):
     return {"baseline": old, "candidate": new, **result}
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse normally echoes invalid values and unknown flags, including accidental secrets.
+        if self.prog.startswith("agent-eval model") or getattr(self, "model_mode", False):
+            message = f"Check model options with {self.prog} --help. Use environment variables for credentials."
+        super().error(message)
+
+
 def main(argv=None):
-    cli = argparse.ArgumentParser(prog="agent-eval", description="Replay and compare agent traces")
+    cli = _Parser(prog="agent-eval", description="Evaluate models and compare agent traces")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cli.model_mode = argv[:1] == ["model"]
     modes = cli.add_subparsers(dest="command", required=True)
+    model_cli.add_parser(modes)
     web = modes.add_parser("serve", help="Open a local evaluation workbench")
-    web.add_argument("file", nargs="?", type=Path, help="Open a local trace input or a full score/compare JSON report (up to 2 MiB)")
+    web.add_argument("file", nargs="?", type=Path, help="Open raw model runs, agent traces or an agent report (up to 2 MiB)")
     web.add_argument("--lang", choices=("zh", "en"), default="zh", help="Language of the workbench link")
     web.add_argument("--port", type=int, default=8765)
     web.add_argument("--db", type=Path, help="Local SQLite history file")
@@ -134,6 +149,8 @@ def main(argv=None):
                          help="Send title, rubric and events to EVAL_JUDGE_URL for judge checks only")
     args = cli.parse_args(argv)
     try:
+        if args.command == "model":
+            return model_cli.execute(args)
         if args.command == "record":
             url, model = os.getenv("EVAL_MODEL_URL"), os.getenv("EVAL_MODEL_NAME")
             if not url or not model or args.max_tokens < 1 or args.repeats < 1:

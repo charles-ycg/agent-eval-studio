@@ -11,6 +11,7 @@ Use Python 3.10+ from the source root, or replace `python3 -m agent_eval` with `
 在源码根目录运行。安装后也可在任意目录用 `agent-eval` 运行内置示例。`examples/` 下的脚本和文件随源码提供，使用 wheel 时请提供自己的输入文件。
 
 ```sh
+python3 -m agent_eval model score --summary
 python3 -m agent_eval record --help
 python3 -m agent_eval score --example handoff --lang en --summary
 python3 -m agent_eval compare --example team --lang en --summary
@@ -19,21 +20,22 @@ python3 -m agent_eval analyze --example team --baseline single --candidate paral
 
 | Command · 命令 | Result · 结果 | Options · 参数 |
 | --- | --- | --- |
+| `model` | [Model evaluation](model-evaluation.md) · [公开题集](model-benchmarks.md) | `list`, `prepare`, `demo`, `run`, `attach`, `score`, `ppl`. Only `run` calls an endpoint. Only `prepare --download` fetches a dataset. |
 | `record FILE` | [New conversations](models.md) as JSON on stdout. 调用被测模型，输出可重评的轨迹。 | [Scenario file](../examples/prompts.json) required. `--repeats 1` and `--max-tokens 256` are positive integer defaults. 每轮各有输出上限。 |
 | `score [FILE]` | Single or paired JSON report. 单组或双组报告。 | `--summary` prints Markdown cases and evidence. |
 | `compare [FILE]` | All configurations and reports as JSON. 全部配置与报告。 | `--summary` prints Markdown configuration totals. |
 | `analyze [FILE]` | Rescore replay inputs offline. Use `--report FILE` instead of an input to analyze recorded verdicts. 双组对照时另含 [`team_value`](value.md)。 | `--baseline NAME` and `--candidate NAME` select distinct runs, defaulting to first and last. A single run has no baseline. Use `--independent` only for independent task pairs. |
-| `serve [FILE]` | Prints a local workbench URL. Reads one input or a [read-only report](sharing.md#review-saved-judgments) up to 2 MiB. | `--port` defaults to `8765`. Use `0` for an available port. `--db PATH` selects the history file. |
+| `serve [FILE]` | Open [raw model runs](model-evaluation.md), agent traces or a [read-only agent report](sharing.md#review-saved-judgments) up to 2 MiB. Use the full printed URL. | `--port` defaults to `8765`. Use `0` for an available port. `--db PATH` selects the history file. |
 
 - **Input · 输入** for `score`, `compare` and `analyze` is a [JSON dataset](format.en.md#compare-and-analyze-runs) or `--example NAME`. Omit both for `demo`. All three accept `handoff`, `demo` and `support`. For `team`, `order`, `swarm` and `retry`, use `compare` or `analyze`. 多组示例用 `compare` 或 `analyze`。 Use `analyze --report FILE` or [Python](#python-sdk) to analyze a full report.
 - **Pair · 对照** — The last command compares `parallel` against `single`. Both passed 2/12. Read `team_value.usage.input_tokens.delta` for the extra 1,938 tokens. 明确指定 `parallel`，否则命令行默认取最后一组 `parallel-reversed`。只有各任务对相互独立时才用 `--independent`。
-- **Language · 语言** defaults to `--lang zh`. Use `--lang en` for the English workbench link, local check reasons, generated configuration names and `handoff` example. Recorded text and some errors retain their language.
-- **Only `score` and `compare`** accept [`--judge`](#environment) and `--gate`. The gate requires every case to pass in the sole configuration or all configurations after the first. 单组须全部通过，多组检查首组之后的所有候选。
-- **Exit codes · 退出码** are `0` for success (including failed cases without `--gate`), `1` for a blocked gate or incomplete `record` output and `2` for command, configuration, input or I/O errors. Check stderr for details. 采集成功不代表评分通过。采集不完整仍会输出轨迹，返回 1。
+- **Language · 语言** defaults to Chinese for agent commands and English for `model`. Use `--lang en` or `--lang zh` after the subcommand. Recorded text and some diagnostics retain their language.
+- **Agent gates** · Top-level `score` and `compare` support [`--judge`](#environment) and `--gate`. The gate requires every case to pass in the sole configuration or all configurations after the first. 基模用 `model score --gate --min-accuracy 0.9` 单独设置门槛，未判定项会拦截。
+- **Exit codes · 退出码** are `0` for success (including failed cases without `--gate`), `1` for a blocked gate or incomplete `record` or `model run` output and `2` for command, configuration, input or I/O errors. 采集不完整仍会输出原始记录，返回 1。
 
 ## Environment
 
-Offline replay needs no credentials. Use [process variables](../.env.example) for `record` or the [team script](team-api.md) only when making new requests. Enabling `--judge` requires all three judge settings. The SDK takes explicit arguments.
+Offline replay needs no credentials. Use [process variables](../.env.example) for `model run`, `record` or the [team script](team-api.md) only when making new requests. Enabling `--judge` requires all three judge settings. The SDK takes explicit arguments.
 
 程序不会自动加载 `.env`。模型与裁判独立配置。远程请求可能计费，先确认授权、接口地址、外发内容与预算。密钥通过运行环境注入，勿写入 URL、命令或轨迹。
 
@@ -60,7 +62,11 @@ Import from `agent_eval`. Parameters after `*` are keyword-only. Use a positive 
 | Call | Result |
 | --- | --- |
 | `load_example(name, *, lang="zh")` | Fresh replay input. 返回内置示例副本。 |
-| `chat(messages, *, endpoint, model, api_key=None, protocol="openai", timeout=60, max_tokens=256)` | One [text request](providers.md) returning `text` and `usage`. 单次文本请求，超时按秒。 |
+| `chat(messages, *, endpoint, model, api_key=None, protocol="openai", timeout=60, max_tokens=256, temperature=None, top_p=None)` | One [text request](providers.md) returning `text` and `usage`. 单次文本请求，超时按秒。 |
+| `load_dataset(path, *, name="custom", version="1", split="test")`, `load_public(name, *, source=None, download=False)`, `select_items(dataset, *, limit=None, offset=0, seed=None, category=None)` | [Prepare questions](model-benchmarks.md). 验证原始数据，按分类和种子抽样。 |
+| `capture_model(dataset, *, endpoint, model, ...)`, `from_predictions(dataset, predictions, *, name, model="", version="", protocol="offline")` | [Capture or attach](model-evaluation.md) model replies. 用现有回答时，调用 `model_report` 进行完整校验。 |
+| `model_report(data, *, lang="en", independent=False, web=False)`, `model_experiment(data, *, web=False)` | Score raw runs or export native cases. 启用 `web` 可应用预览容量限制。 |
+| `perplexity(data, *, lang="zh")` | Pool recorded log probabilities of reference tokens. 按有效词元数加权。 |
 | `record(scenarios, *, endpoint, model, api_key=None, protocol="openai", max_tokens=256, timeout=60, repeats=1)` | [Text scenarios](models.md) → replayable cases. 每次试验重新建立会话。 |
 | `run_cases(scenarios, factory, *, repeats=1)` | [`factory(session)`](format.en.md#run-your-own-agent) returns `respond(turn) → str` for each trial. 采集自有智能体的执行。 |
 | `run_matrix(scenarios, factory, *, models, prompts, versions, repeats=1)` | Calls `factory(config, session)` across all combinations of labels. 生成实验矩阵。 |
@@ -127,6 +133,10 @@ PY
 | Method and path | Request or result |
 | --- | --- |
 | `GET /input.json` | Startup snapshot, available only with `serve FILE`. |
+| `GET /models` | Model workbench. Append `?lang=en` for English. 基模页只在本地重评，不写入历史。 |
+| `GET /api/model/catalog`, `GET /api/model/demo`, `GET /api/model/language-demo` | Return pinned public sources, local Qwen runs or raw reference-token scores. No download from upstream. |
+| `POST /api/model/attach` | Bind a `dataset` object or array, `protocol` (`offline` or `choice-likelihood`) and `runs` (each with `name` and `predictions`). Returns raw runs for preview. 仅合并本地数据，不调用模型。 |
+| `POST /api/model/preview`, `POST /api/model/ppl` | Send one raw model file or an array to preview, or one likelihood file to ppl. Append `?lang=en` for English. 预览上限为 5,000 条预测和 8 MiB 展开后的题目，另有 2 MiB 请求限制。 |
 | `GET /NAME.json` | A built-in example such as `/team.json`. Use `/handoff.json?lang=en` for English. |
 | `POST /api/evaluate` | Send the dataset directly for a `report` preview. |
 | `POST /api/preview` | Send a replay input for scoring or a full report for read-only review. Both return an experiment. Only a saved report sets `X-Agent-Eval-View: report`. No history writes. Append `?lang=en` for English. |

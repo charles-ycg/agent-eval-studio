@@ -1,5 +1,7 @@
 # Build and verify 0.5.0
 
+These filenames use the version in `pyproject.toml`. A local build can include [unreleased changes](../CHANGELOG.md#unreleased) while retaining the previous version number. Verify the published artifacts against the checksums on their [GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0).
+
 [Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [Data and recording provenance](provenance.md) · [CI](../.github/workflows/test.yml)
 
 Use a clean source tree with Python 3.13. The build reads local files. It does not publish anything. Install the build tools in a separate environment.
@@ -17,7 +19,7 @@ On Linux, `sha256sum -c SHA256SUMS-0.5.0.txt` works in `dist/`. Compare two clea
 | --- | --- |
 | `agent-eval-studio-0.5.0-source.zip` | Developer tree with tests, documentation and integration examples |
 | `agent_eval_studio-0.5.0.tar.gz` | Python source distribution |
-| `agent_eval_studio-0.5.0-py3-none-any.whl` | Offline SDK, CLI, web UI and the seven built-in examples |
+| `agent_eval_studio-0.5.0-py3-none-any.whl` | Offline SDK, CLI, web UI and seven agent examples. This source tree also packages answer and likelihood recordings. |
 | `agent-eval-studio-0.5.0.cdx.json` | [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventory of the core wheel, with its SHA-256. The core has no runtime Python package dependencies |
 | `SHA256SUMS-0.5.0.txt` | Hashes of the four files above |
 

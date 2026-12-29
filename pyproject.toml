@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-eval-studio"
 version = "0.5.0"
-description = "Compare agent teams on the same tasks and trace regressions to handoffs, tool calls and outcomes"
+description = "Evaluate models, agents and multi-agent teams. Trace regressions to answers, handoffs and tool calls."
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
@@ -28,7 +28,7 @@ include-package-data = false
 packages = ["agent_eval", "agent_eval.adapters"]
 
 [tool.setuptools.package-data]
-agent_eval = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "demo.json", "swarm.json", "order.json", "team.json"]
+agent_eval = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "demo.json", "swarm.json", "order.json", "team.json", "model_demo.json", "language_demo.json"]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]

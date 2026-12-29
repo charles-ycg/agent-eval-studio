@@ -19,6 +19,8 @@ NAV = (
     ("Install & run", "安装与排错", "docs/start.md"),
     ("Run a sample", "运行示例", "docs/demo.md"),
     ("Evaluate", "评测"),
+    ("Evaluate a model", "基模评测", "docs/model-evaluation.md"),
+    ("Public benchmarks", "公开题集", "docs/model-benchmarks.md"),
     ("SDK & traces", "数据格式", "docs/format.en.md", "docs/format.md"),
     ("Metrics", "评测指标", "docs/metrics.en.md", "docs/metrics.md"),
     ("Team value", "团队增益", "docs/value.md"),
@@ -92,6 +94,11 @@ ATTACHMENTS = {
     "docs/requirements-site.txt",
     "scripts/pre-push",
     "agent_eval/demo.json",
+    "agent_eval/model_demo.json",
+    "agent_eval/language_demo.json",
+    "examples/language_sample.json",
+    "examples/smollm2.sha256",
+    "examples/smollm2-options.json",
     "agent_eval/swarm.json",
     "examples/prompts.json",
     "examples/recorded.json",
@@ -169,7 +176,7 @@ class Edition:
     def label(self, zh):
         if self.prefix:
             return ("基线 " if zh else "Baseline ") + self.version
-        return ("当前版本 " if zh else "Current ") + self.version
+        return ("源码 " if zh else "Source ") + self.version
 
 
 def rewrite(page, url, image, files, anchors):
@@ -232,7 +239,7 @@ def render(md, edition, page, ids, files, anchors):
             label = "".join(
                 c.content
                 for c in tokens[i + 1].children
-                if c.type in ("text", "code_inline")
+                if c.type in ("text", "code_inline", "image")
             )
             anchor = slug(label, ids)
             token.attrSet("id", anchor)
@@ -330,6 +337,13 @@ def layout(edition, other, page, title, body, outline):
 """
 
 
+def code_block(code, language, _attrs):
+    """Keep CLI flags intact on narrow screens without changing copied commands."""
+    if language != "sh":
+        return None
+    return re.sub(r"(?<!\S)--?[a-zA-Z][\w-]*", r"<span>\g<0></span>", escape(code))
+
+
 def build(output, baseline_source=None):
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError(f"Use a new or empty output directory: {output}")
@@ -339,7 +353,9 @@ def build(output, baseline_source=None):
         raise ValueError(
             "Install the optional packages in docs/requirements-site.txt"
         ) from exc
-    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    md = MarkdownIt("commonmark", {"html": False, "highlight": code_block}).enable(
+        "table"
+    )
     current = Edition(ROOT)
     baseline = Edition(baseline_source, baseline=True) if baseline_source else None
     content = compile_edition(md, current, baseline)
@@ -469,6 +485,10 @@ tbody tr:hover {background:var(--wash)}
   header img {width:24px;height:24px}
   header span {font-size:11px;padding:2px 4px}
   .compact {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  h2 {margin-top:28px;padding-top:20px}
+  pre {padding:14px}
+  pre code.language-sh {display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;text-wrap:balance}
+  pre code.language-sh span {white-space:nowrap}
   details {flex:1 1 auto;margin:0}
   details[open] {flex-basis:100%}
 }

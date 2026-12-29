@@ -213,27 +213,41 @@ def _reply(protocol, result):
     return answer, usage
 
 
-def _model_url(endpoint, model, api_key, protocol, timeout, max_tokens):
+def _model_url(endpoint, model, api_key, protocol, timeout, max_tokens, temperature=None, top_p=None):
     if (not text(model) or model != model.strip() or not model.isprintable()
             or protocol not in ("openai", "responses", "anthropic", "gemini")
             or type(timeout) not in (int, float) or not 0 < timeout <= TIMEOUT_MAX
             or type(max_tokens) is not int or max_tokens < 1
             or api_key is not None and not _visible_ascii(api_key)):
         raise ValueError("模型配置无效，请检查 protocol、model、api_key、timeout 和 max_tokens")
+    if temperature is not None and (type(temperature) not in (int, float)
+                                    or not 0 <= temperature <= (1 if protocol == "anthropic" else 2)):
+        raise ValueError("temperature 须在 0 到 2 之间，Anthropic 上限为 1")
+    if top_p is not None and (type(top_p) not in (int, float) or not 0 < top_p <= 1):
+        raise ValueError("top_p 须大于 0 且不超过 1")
+    if protocol == "anthropic" and temperature is not None and top_p is not None:
+        raise ValueError("Anthropic 不能同时设置 temperature 和 top_p")
     suffix = {"openai": "/chat/completions", "responses": "/responses", "anthropic": "/messages",
               "gemini": f"/models/{model}:generateContent"}[protocol]
     return _endpoint(endpoint, suffix, local_http=True)
 
 
-def chat(messages, *, endpoint, model, api_key=None, protocol="openai", timeout=60, max_tokens=256):
+def chat(messages, *, endpoint, model, api_key=None, protocol="openai", timeout=60, max_tokens=256,
+         temperature=None, top_p=None):
     """POST text messages to one complete URL and return text and observed usage.
 
     Supply an optional leading system instruction, then user/assistant messages.
     Protocols are openai, responses, anthropic and gemini. Only loopback may use HTTP.
+    Omit sampling options unless the selected model supports them.
     """
     try:
-        url = _model_url(endpoint, model, api_key, protocol, timeout, max_tokens)
+        url = _model_url(endpoint, model, api_key, protocol, timeout, max_tokens, temperature, top_p)
         payload, headers = _request(protocol, url.hostname, messages, model, api_key, max_tokens)
+        options = payload["generationConfig"] if protocol == "gemini" else payload
+        if temperature is not None:
+            options["temperature"] = temperature
+        if top_p is not None:
+            options["topP" if protocol == "gemini" else "top_p"] = top_p
     except ValueError as exc:
         exc.model_error = "configuration"
         raise

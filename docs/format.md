@@ -122,10 +122,15 @@ assert [(e["source"], e["target"], e["kind"]) for e in run["lineage"]["edges"]] 
 | `before` | `where`、`then`，可选 `all` | 两者均命中。默认比较首次命中，`all: true` 要求所有前置事件早于第一条后续事件 |
 | `same` | `where`、`then`、`path` | 两侧首次命中事件的指定字段非空且相同，先后顺序另用 `before` 检查 |
 | `equals` | `where`、`path`、`value` | 至少一条命中事件的字段严格等于目标值 |
+| `model_answer` | `where`、`metric`、`value`，`choice` 和 `choice_likelihood` 另需 `options` | 指定轮次有且只有一个 `answer`，选择器只含 `type` 和 `turn`。按[模型判分规则](model-evaluation.md)得到的答案与 `value` 一致。 |
 | `at_least` | `where`、`path`、`value` | 至少命中一条，且所有命中事件的数值都大于或等于下限 |
 | `contains` | `where`、`path`、`value`，可选 `whole_token` | 至少一条命中事件的字符串包含指定文本，或列表包含该文本元素 |
 | `chain` | `key`、`steps`，可选 `same_fields` | 按关联键分组，至少有一组交接，每组按顺序完成全部步骤，每步恰好一次，字段符合约定 |
 | `judge` | `rubric` | 语义裁判给出肯定结论、理由和有效事件编号 |
+
+**模型答复。** `exact`、`number`、`json` 和 `choice` 只读取 `data.text`。两种单选规则都用 `options` 指定选项数（2–26），用 `value` 指定正确选项的大写字母。
+
+`choice_likelihood` 只读取 `data.option_logprobs`，按 A、B… 顺序为每个标签提供一个非正的自然对数概率。分值最高且没有并列的标签胜出，例如 `[-2.4, -0.6]` 选 B。原生轨迹中，数组缺失、长度或数值无效、还原后的概率之和超过 `1 + 1e-5`，或最高分并列时，该检查返回 `unknown`。对[原始模型文件](model-evaluation.md#choice-likelihood)评分时，非法分值仍会触发报错。
 
 `equals` 命中一次只能证明有一次正确。若要求全程只调用一次且参数正确，同时写 `count` 和 `equals`。要限定具体的一轮或具体的调用，请在选择器中加入轮次或关联 ID。
 

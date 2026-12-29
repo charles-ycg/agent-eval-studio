@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-labelledby="title">
-  <title id="title">Agent Eval Studio · Measure what teamwork changes.</title>
+  <title id="title">Agent Eval Studio · Test models. Trace agents. Compare teams.</title>
   <defs>
     <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#A4B8CF"/>
@@ -19,7 +19,7 @@
   </g>
   <g font-family="system-ui,Arial,sans-serif">
     <text x="194" y="108" font-weight="700" font-size="51" letter-spacing="-2.1" fill="#142B43">Agent Eval Studio</text>
-    <text x="196" y="154" font-size="26" fill="#365472">Measure what teamwork changes.</text>
+    <text x="196" y="154" font-size="22" fill="#365472">Test models. Trace agents. Compare teams.</text>
   </g>
   <g stroke-width="4" fill="#F0F6FE">
     <g stroke="#2562BD">

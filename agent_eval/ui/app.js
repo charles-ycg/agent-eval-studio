@@ -4,6 +4,7 @@ const english=params.get("lang")==="en";
 const $ = id => document.getElementById(id);
 const t = (zh,en) => english ? en : zh;
 if (english) {
+  $("modelsLink").href="/models?lang=en";
   // Only replace the leading label. Nested controls and tooltips must stay intact.
   for (const el of document.querySelectorAll("[data-en]")) el.firstChild.nodeValue=el.dataset.en;
   for (const attr of ["lang","aria-label","title","placeholder"]) {
@@ -28,9 +29,9 @@ function linkLanguage(source) {
   // Keep the bare launch URL eligible to show the latest completed run.
   if (experiment || params.has("input") || params.has("example")) history.replaceState(null,"",url.href);
   setLanguageLink(url);
-  $("language").onclick=source ? null : ()=>confirm(t(
-    "切换语言将重新加载工作台，当前预览可能丢失。已保存的数据集和任务会保留。继续吗？",
-    "Switch languages and reload? The current preview may be lost. Saved datasets and runs will stay."));
+  $("language").onclick=$("modelsLink").onclick=source ? null : ()=>confirm(t(
+    "离开此页可能会丢失当前预览。已保存的数据集和任务会保留。继续吗？",
+    "Leave this page? The current preview may be lost. Saved datasets and runs will stay."));
 }
 
 const labels = english ?

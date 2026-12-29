@@ -1,13 +1,14 @@
-![Agent Eval Studio · Measure what teamwork changes](docs/assets/banner.svg)
+![Agent Eval Studio · Test models. Trace agents. Compare teams.](docs/assets/banner.svg)
 
 # Documentation
 
 [Quick start](README.md#quick-start) · [中文首页](README_CN.md) · [中文使用手册](项目总览.md) · [Install and troubleshoot](docs/start.md)
 
-## Evaluate an agent
+## Evaluate a model or an agent
 
 | What you have | Where to start |
 | --- | --- |
+| A model or saved predictions | [Score generated answers or measure reference-text perplexity](docs/model-evaluation.md) · [Prepare public benchmarks](docs/model-benchmarks.md) |
 | A conversation or trace | [Record a case and define the expected outcome](docs/format.en.md) |
 | A Python agent | [Run a new session per trial](docs/format.en.md#run-your-own-agent) · [Models and judges](docs/models.md) |
 | A model endpoint | [Choose a provider](docs/providers.md) · [Record one agent, a serial team and a parallel team](docs/team-api.md) |

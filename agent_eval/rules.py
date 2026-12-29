@@ -8,6 +8,7 @@ from copy import deepcopy
 from .adapters import normalize_case
 from .chain import check_chain, validate_chain
 from .inputs import InputError, equal, invalid, validate_json, verdict
+from .model_data import best_option, grade, validate_answer
 from .selectors import MISSING, exclusive, fixed, matches, nonempty, path as valid_path, read, selector, text
 
 VERDICT_FIELDS = ("status", "reason", "evidence")
@@ -20,9 +21,28 @@ _FIELDS = {
     "same": {"where", "then", "path"},
     "contains": {"where", "path", "value", "whole_token"},
     "equals": {"where", "path", "value"},
+    "model_answer": {"where", "metric", "value", "options"},
     "at_least": {"where", "path", "value"},
     "chain": {"key", "steps", "same_fields"},
 }
+
+
+def validate_usage(usage, *, lang="zh"):
+    def require(condition, english, chinese):
+        if not condition:
+            raise invalid(lang, english, chinese)
+
+    require(isinstance(usage, dict), "usage must be an object.", "usage 须为对象")
+    for name, value in usage.items():
+        if name in ("duration_ms", "cost_usd"):
+            require(type(value) in (int, float) and 0 <= value <= float_info.max,
+                    f"usage.{name} must be a finite nonnegative number.", f"usage.{name} 须为非负有限数字")
+        elif name in ("model_calls", "input_tokens", "output_tokens"):
+            require(type(value) is int and value >= 0,
+                    f"usage.{name} must be a nonnegative integer.", f"usage.{name} 须为非负整数")
+        else:
+            raise invalid(lang, "Use only duration_ms, cost_usd, model_calls, input_tokens and output_tokens in usage.",
+                          f"usage 未知的用量字段 {name}")
 
 
 def validate_case(case, *, lang="zh"):
@@ -40,18 +60,7 @@ def validate_case(case, *, lang="zh"):
     if "trial" in case:
         require(type(case["trial"]) is int and case["trial"] > 0,
                 "trial must be a positive integer.", "trial 须为正整数")
-    usage = case.get("usage", {})
-    require(isinstance(usage, dict), "usage must be an object.", "usage 须为对象")
-    for name, value in usage.items():
-        if name in ("duration_ms", "cost_usd"):
-            require(type(value) in (int, float) and 0 <= value <= float_info.max,
-                    f"usage.{name} must be a finite nonnegative number.", f"usage.{name} 须为非负有限数字")
-        elif name in ("model_calls", "input_tokens", "output_tokens"):
-            require(type(value) is int and value >= 0,
-                    f"usage.{name} must be a nonnegative integer.", f"usage.{name} 须为非负整数")
-        else:
-            raise invalid(lang, "Use only duration_ms, cost_usd, model_calls, input_tokens and output_tokens in usage.",
-                          f"usage 未知的用量字段 {name}")
+    validate_usage(case.get("usage", {}), lang=lang)
     require(type(case.get("complete", True)) is bool, "complete must be a boolean.", "complete 须为布尔值")
     require(isinstance(case.get("events"), list), "events must be an array.", "events 须为数组")
     for i, event in enumerate(case["events"], 1):
@@ -109,6 +118,14 @@ def validate_case(case, *, lang="zh"):
         if kind == "judge":
             require(text(rule.get("rubric")), f"Check {i} needs a nonempty rubric.", f"{key} 缺少 rubric")
             continue
+        if kind == "model_answer":
+            require(isinstance(rule.get("where"), dict) and rule["where"].keys() == {"type", "turn"}
+                    and rule["where"]["type"] == "answer"
+                    and type(rule["where"].get("turn")) is int and rule["where"]["turn"] > 0,
+                    f"Check {i} must select an answer and its turn.", f"检查项 {i} 需要明确答复类型和轮次")
+            metric = "choice" if rule.get("metric") == "choice_likelihood" else rule.get("metric")
+            require(validate_answer(metric, rule.get("value"), rule.get("options")),
+                    f"Check {i} needs a valid metric and reference answer.", f"检查项 {i} 需要有效的判分方式与参考答案")
         for field in (("where", "then") if kind in ("same", "before") else ("where",)):
             require(selector(rule.get(field)),
                     f"Check {i} needs a nonempty {field} object with valid field paths.",
@@ -250,6 +267,29 @@ def _check(case, rule, judge, en):
         return _before(events, rule, complete, en)
     hits, gaps = _select(events, rule["where"])
     uncertain = not complete or bool(gaps)
+    if kind == "model_answer":
+        if uncertain:
+            return None, "Incomplete response" if en else "答复不完整", sorted(hits + gaps)
+        if len(hits) != 1:
+            return False, "Expected one final answer" if en else "应有且仅有一条最终答复", hits
+        data = events[hits[0] - 1].get("data", {})
+        metric = rule["metric"]
+        if metric == "choice_likelihood":
+            metric = "choice"
+            try:
+                answer = best_option(data.get("option_logprobs"), rule["options"])
+            except InputError:
+                return None, "Missing or invalid data.option_logprobs" if en else "data.option_logprobs 缺失或无效", hits
+            if answer is None:
+                return None, "Tied options" if en else "最高分并列", hits
+        else:
+            answer = data.get("text")
+            if not isinstance(answer, str):
+                return None, "Missing answer text" if en else "缺少答复文本", hits
+        status, _ = grade(metric, rule["value"], answer, rule.get("options"))
+        reason = {"correct": ("Correct", "答对"), "wrong": ("Wrong answer", "答案错误"),
+                  "invalid": ("Invalid answer format", "答复格式无效")}[status]
+        return status == "correct", reason[0 if en else 1], hits
     if kind in ("exists", "absent", "count"):
         expected = {"exists": "at least 1" if en else "至少 1", "absent": 0, "count": rule.get("value")}[kind]
         if uncertain and (not hits or (kind == "count" and len(hits) <= expected)):

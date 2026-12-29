@@ -9,6 +9,7 @@ include docs/requirements-site.txt
 
 # List public fixtures explicitly. Keep local traces, downloads and virtual environments out.
 include examples/*.py examples/*.md examples/messages.json examples/prompts.json examples/recorded.json
+include examples/language_sample.json examples/smollm2.sha256 examples/smollm2-options.json
 include examples/team-api-qwen25.json examples/team-api-qwen3.json
 include benchmarks/*/*.py benchmarks/*/*.md
 include benchmarks/handoff_effect/study.json

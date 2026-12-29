@@ -10,6 +10,8 @@ The wheel works offline with no required third-party Python packages. Source arc
 
 | Record | What was measured |
 | --- | --- |
+| Wheel · [studio-mini](../agent_eval/model_demo.json) | Two local Qwen models answered 12 original questions. [Capture settings and scoring](model-evaluation.md) describe the protocol. The [public benchmark catalog](model-benchmarks.md) points to upstream files for optional imports. |
+| Wheel · [token scores](../agent_eval/language_demo.json) and source · [option scores](../examples/smollm2-options.json) | [SmolLM2-135M](https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2) (Apache-2.0) scored [four original passages](../examples/language_sample.json) and two studio-mini questions. [File hashes](../examples/smollm2.sha256) identify the local model. No weights or tokenizer files are bundled. |
 | Wheel · [swarm](../integrations/swarm/README.md) and [order](../integrations/swarm/order.md) | Both models chose between two departments. LangGraph Swarm 0.1.0 executed the handoffs. The records include scores and receipts. Specialists gave scripted replies. |
 | Wheel · [team](../benchmarks/team_model/README.md) | Qwen3 scored allowed labels on 12 synthetic tasks. Six configurations produced 72 traces with prompts, token counts and logits. |
 | Source · [handoff experiment](../benchmarks/handoff_effect/README.md) | One 120-call record from the same local Qwen3 editor and 12 tasks. Includes controls and edited suggestions in two option orders. An independent rerun with the same settings produced the same bytes. No weights or new questions. |
@@ -36,5 +38,7 @@ These SDKs, model files and verification tools have their own terms and are inst
 ## 中文使用提示
 
 核心 wheel 可离线回放。`swarm` 和 `order` 保留模型分流与框架回执，`team` 保留 Qwen3 的选项分数。源码中的两份团队 API 记录来自本机生成，保留提示词和有效标签。框架实测中的脚本角色没有调用云端模型。
+
+基模示例包括两组 Qwen 对 12 道原创题的回答，以及 SmolLM2-135M 对 4 段原创短文和 2 道原创选择题的对数概率。源码只带记录、语料和模型文件校验值。公开题集按需导入，使用前请核对[各自的授权与限制](model-benchmarks.md)。
 
 项目 MIT 许可覆盖自有内容。公开数据的出处、版本、处理方式和复算步骤见上表。BBH 除汇总外还保留 64 题的逐题测量值。下载的原题、预览和展开轨迹请留在本地，勿用于训练。对外分享新记录前，另行核对输入、输出和素材的授权，检查是否含敏感信息。

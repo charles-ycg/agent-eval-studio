@@ -9,9 +9,12 @@
 ```sh
 docker compose up -d --build --wait
 docker compose exec studio python -B -m agent_eval score --example handoff --summary
+docker compose exec studio python -B -m agent_eval model score --summary --lang zh
 ```
 
 打开[并行取件](http://127.0.0.1:8765/?example=handoff)，在实验中复核 `HO-01` 的第 2、4 个事件。CLI 应列出 `binding (fail) #2 #4`。该案例预设了错误交接，用来确认评测规则能识别问题。
+
+用当前源码构建后，还可打开[基模评测](http://127.0.0.1:8765/models)离线查看两组回答。模型页的导入记录仅在当前预览使用，重评请保留原始文件。下方保存数据集和任务的操作适用于 Agent 实验。
 
 选择「导入 JSON」可重评自己的输入。要保留记录，在「数据集」中选择「保存当前输入」，再从数据集发起任务。显式保存的数据和报告保存在项目命名卷 `history` 的 `/data/studio/history.sqlite3`，同一份数据库只能由一个工作台持有。停止并移除当前 Compose 项目的容器和网络时保留命名卷。
 

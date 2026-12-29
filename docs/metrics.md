@@ -1,6 +1,6 @@
 # Agent 评测方法与指标
 
-[English](metrics.en.md) · [首页](../README_CN.md) · [输入格式](format.md)
+[English](metrics.en.md) · [首页](../README_CN.md) · [输入格式](format.md) · [基模答题、选项似然与困惑度](model-evaluation.md)
 
 给两张退货单各安排一次取件。助手说都办好了，台账里两张单各有一条记录。**如果两次回执串了单，这个版本能发布吗？**
 

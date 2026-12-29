@@ -355,6 +355,43 @@ test("language links follow the current sample and warn on previews that cannot 
   assert.equal(language.onclick(),false);
 });
 
+test("leaving for Models protects local edits and imports until a restorable preview opens",async()=>{
+  const trial=JSON.stringify({variants:[{name:"Sample"}],reports:[
+    {summary:{gate:true},rows:[{id:"A",candidate:{status:"pass"}}]}
+  ]});
+  for (const lang of ["","&lang=en"]) {
+    const view=workbench(async path=>({ok:true,headers:{get:()=>null},
+      text:async()=>path.startsWith("/api/") ? trial : "[{}]"}),"?example=order"+lang);
+    view.Option=class {};
+    view.matrix=view.showPair=()=>{};
+    const get=view.document.getElementById, models=get("modelsLink");
+    view.confirm=message=>{assert.match(message,lang ? /current preview/ : /当前预览/);return false;};
+    await flush();
+    assert.notEqual(models.onclick?.(),false);
+    if (lang) assert.equal(models.href,"/models?lang=en");
+    get("edit").onclick();
+    const draft='[{"id":"edited"}]';
+    get("source").value=draft;
+    get("source").oninput();
+    get("run").onclick();
+    await flush();
+    assert.equal(get("editor").open,false);
+    assert.equal(models.onclick(),false);
+    assert.equal(get("language").onclick(),false);
+    assert.equal(runInContext("dataset",view),draft);
+    view.demo("input","CLI");
+    await flush();
+    assert.notEqual(models.onclick?.(),false);
+    const file={name:"import.json",size:2,arrayBuffer:async()=>new TextEncoder().encode("[]").buffer};
+    get("file").onchange({target:{files:[file]}});
+    await flush();
+    assert.equal(models.onclick(),false);
+    assert.equal(runInContext("dataset",view),"[]");
+    view.confirm=()=>true;
+    assert.equal(models.onclick(),true);
+  }
+});
+
 test("name validation focuses the field and permits 128 Unicode characters",async()=>{
   const view=workbench(undefined,"?lang=en");
   const field=view.document.getElementById, input=field("nameInput");

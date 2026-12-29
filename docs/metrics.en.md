@@ -1,6 +1,6 @@
 # Evaluating agents from handoff to outcome
 
-[中文版](metrics.md) · [Quick start](../README.md) · [Input format](format.en.md) · [Analysis code](../agent_eval/analysis.py)
+[中文版](metrics.md) · [Quick start](../README.md) · [Input format](format.en.md) · [Analysis code](../agent_eval/analysis.py) · [Model accuracy, likelihood and perplexity](model-evaluation.md)
 
 A customer asks for one pickup on each of two return orders. The assistant confirms both pickups. The booking ledger contains both orders. **Would you ship a version that attached each receipt to the wrong request?**
 

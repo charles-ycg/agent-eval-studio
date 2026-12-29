@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- [Evaluate models directly](docs/model-evaluation.md). Replay local Qwen answers, compare model versions on matched questions, and inspect token loss and perplexity in a separate view.
+- Prepare JSON, JSONL and [pinned public datasets](docs/model-benchmarks.md). Fetch only on request. The distribution includes original examples and no third-party benchmark questions.
+
 ## 0.5.0
 
 - Compare [one agent with a team](docs/value.md). The new `team` example includes 72 local Qwen3 traces. `analyze` reports paired gains, losses and usage on matched observations.
