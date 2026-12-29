@@ -50,8 +50,8 @@ function action(title,context,field,value,confirm,submit) {
 }
 function store() {
   const input=dataset, source=experiment;
-  action(t("保存数据集","Save dataset"),sourceName+t(" · 保存完整输入和所有配置，不含筛选条件。同名会新增版本。",
-    " · Saves all inputs and variants. Filters are temporary. Reuse a name to add a version."),
+  action(t("保存数据集","Save dataset"),sourceName+t(" · 保存所有组的全部用例，包括筛选后隐藏的用例。同名保存会新增版本。",
+    " · Save all cases in every variant, including those hidden by filters. Reusing a name adds a version."),
     t("数据集名称","Dataset name"),datasetName,t("保存","Save"),async name=>{
     await api("/api/datasets",'{"name":'+JSON.stringify(name)+',"data":'+input+'}');
     if (experiment===source) datasetName=name;
@@ -60,7 +60,8 @@ function store() {
 }
 function startTask(id,title,defaultName) {
   action(t("发起评测任务","Start evaluation"),t("数据集 · ","Dataset · ")+title+
-    t(" · 仅重评已有记录，不调用模型。"," · Replay only. No model calls."),
+    t(" · 只给已有记录重新打分，不会运行智能体或调用模型。程序改了，请先运行新版，再导入新记录。",
+      " · This rescores saved records without running the agent or calling a model. To test code changes, run the updated agent and import its new records."),
     t("任务名称","Run name"),defaultName,t("开始评测","Start"),async name=>{
     await api("/api/tasks",{name,dataset_id:id,lang:english?"en":"zh"});
     return "tasks";
@@ -71,8 +72,8 @@ function showDatasets(items) {
   host.replaceChildren();
   if (!items.length) host.append(node("div","blank",
     node("h3","",t("暂无数据集","No datasets yet")),
-    node("p","",t("导入 JSON 或保存当前输入，便可用同一版本重复评测。",
-      "Import JSON or save the current input to run the same version again."))));
+    node("p","",t("点「导入 JSON」选择自己的测试记录，再点「保存数据集」。已有记录可直接点「保存全部用例」。",
+      "Choose Import JSON to open your test records, then Save dataset. If records are already open, choose Save all cases."))));
   for (const item of items) {
     const path="/api/datasets/"+item.id;
     const title=item.name+" · v"+item.revision;
@@ -114,8 +115,8 @@ function showTasks(items) {
   host.replaceChildren();
   if (!items.length) host.append(node("div","blank",
     node("h3","",t("暂无任务","No runs yet")),
-    node("p","",t("选择数据集并发起评测后，可在这里重跑或打开报告。",
-      "Start a run from a dataset to review or rerun it here."))));
+    node("p","",t("点「选择数据集」，再点「发起任务」。完成后回到这里查看报告。",
+      "Choose Select dataset, then Start run. Return here to view the report when the run finishes."))));
   let pending=false;
   for (const task of items) {
     const info=node("div","",node("h3","",task.name," ",tag(task.status,states[task.status])),

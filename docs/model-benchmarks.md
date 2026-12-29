@@ -51,9 +51,9 @@ CMMLU 全集已含计算机科学的 204 题。可用 `--category computer_scien
 
 ## Interpret a score · 如何解读
 
-By default, Studio grades short generated answers. For multiple choice, [score the likelihood of each label](model-evaluation.md#choice-likelihood) in a separate experiment. Report the split, sample size, protocol, prompt settings and model version. These runs do not establish an official ranking.
+By default, Studio grades short generated answers. For multiple choice, [compare option scores](model-evaluation.md#choice-likelihood) in a separate experiment to see which answer the model prefers. Report the split, sample size, scoring method, prompt settings and model version. These runs do not establish an official ranking.
 
-默认按生成的短答案判分。选择题还可以单独[比较各标签的条件概率](model-evaluation.md#choice-likelihood)。报告结果时请附上数据划分、样本量、判分协议、提示设置和模型版本。该结果不能用作官方排名。
+默认按模型实际给出的短答案判分。选择题还可以单独[比较选项得分](model-evaluation.md#choice-likelihood)，看模型更倾向选哪个答案。报告结果时请附上数据划分、样本量、评分方式、提示词设置和模型版本。该结果不能用作官方排名。
 
 | Research · 论文 | Studio scoring | 项目判分 |
 | --- | --- | --- |

@@ -1,0 +1,96 @@
+{
+  "name": "cli-regression",
+  "version": "1",
+  "split": "test",
+  "source": "Agent Eval Studio contributors, original synthetic developer tasks",
+  "license": "MIT",
+  "items": [
+    {
+      "id": "cli-01",
+      "category": "build",
+      "prompt": "Compilation takes 18 seconds. Two test suites start together as soon as compilation finishes. One takes 11 seconds and the other takes 23. Packaging starts when both finish and takes 7 seconds. With no other delays, how many seconds elapse from the start of compilation to the end of packaging? Return only the number.",
+      "metric": "number",
+      "answer": "48"
+    },
+    {
+      "id": "cli-02",
+      "category": "build",
+      "prompt": "在一份虚构的构建清单中，从目录 src/web/views 出发，按相对路径 .././assets/../styles/main.css 定位文件。点号表示当前目录，双点号表示上级目录。只输出相对于仓库根目录的规范路径，使用 / 分隔，不加 ./ 前缀、引号或解释。",
+      "metric": "exact",
+      "answer": "src/web/styles/main.css"
+    },
+    {
+      "id": "cli-03",
+      "category": "build",
+      "prompt": "Build events arrived out of order. Each triple gives the job, attempt number and result. The log is (api,2,PASS), (web,1,PASS), (api,1,FAIL), (cache,1,FAIL), (web,2,FAIL), (docs,1,PASS). For each job use only the highest attempt number. Which jobs failed? Return only a JSON array of job names in ascending alphabetical order.",
+      "metric": "json",
+      "answer": ["cache", "web"]
+    },
+    {
+      "id": "cli-04",
+      "category": "build",
+      "prompt": "构建工具只接受主版本为 3 且不带后缀的版本。版本号按主版本、次版本、补丁版本逐段比较，每段都是十进制整数。下列版本中，符合要求且最高的是哪个？",
+      "metric": "choice",
+      "choices": ["3.9.18", "3.11.0-rc1", "3.10.2", "4.0.0"],
+      "answer": "C"
+    },
+    {
+      "id": "cli-05",
+      "category": "data",
+      "prompt": "左表的全部键为 s、s、s、t、t、x，右表的全部键为 s、s、t、t、t、t、y、y、y。两表按键相等做内连接，每对匹配行都保留。结果有多少行？只输出数字。",
+      "metric": "number",
+      "answer": "14"
+    },
+    {
+      "id": "cli-06",
+      "category": "data",
+      "prompt": "Rows are (71,ae), (70,ax), (70,ac), (69,az), (70,ab). Sort by ascending integer timestamp, then by ascending alphabetical ID. A cursor points to (70,ac). What is the first row strictly after the cursor? Return only its timestamp and ID separated by a single vertical bar, without spaces or parentheses.",
+      "metric": "exact",
+      "answer": "70|ax"
+    },
+    {
+      "id": "cli-07",
+      "category": "data",
+      "prompt": "初始配置为 {\"limit\":5,\"debug\":true,\"label\":\"dev\",\"port\":8000}。补丁为 {\"limit\":0,\"label\":null,\"debug\":false}。补丁中的 null 删除对应键，其他值原样覆盖，未提及的键保持不变。只输出更新后的 JSON 对象，不加代码围栏或解释。",
+      "metric": "json",
+      "answer": {"limit": 0, "debug": false, "port": 8000}
+    },
+    {
+      "id": "cli-08",
+      "category": "data",
+      "prompt": "A filter should include timestamps at or after 20 and strictly before 30. A bug includes the upper boundary too. Which single timestamp is accepted by the buggy filter and rejected by the intended filter?",
+      "metric": "choice",
+      "choices": ["19", "20", "29", "30"],
+      "answer": "D"
+    },
+    {
+      "id": "cli-09",
+      "category": "runtime",
+      "prompt": "A client makes one initial request and exactly three retries, all serial. Each attempt takes 250 ms. It waits 100 ms between the first and second attempts and doubles the wait for every subsequent gap. No other time elapses. How many milliseconds pass from the start of the first attempt to the end of the last? Return only the number.",
+      "metric": "number",
+      "answer": "1700"
+    },
+    {
+      "id": "cli-10",
+      "category": "runtime",
+      "prompt": "一个容量为 3 的空缓存依次收到读请求 P、Q、R、P、S、R。每次命中或插入都把该键标为最近使用。未命中时插入该键，若已满则先移除最久未使用的键。按从最近使用到最久未使用的顺序输出最终的键，用英文逗号分隔，不加空格、引号或解释。",
+      "metric": "exact",
+      "answer": "R,S,P"
+    },
+    {
+      "id": "cli-11",
+      "category": "runtime",
+      "prompt": "A rate limiter starts empty. Requests arrive at seconds 0, 3, 4, 10, 12 and 13. At time t, admit the request if fewer than two previously admitted requests have timestamps strictly greater than t minus 10. Rejected requests never count. Return only a JSON array of the admitted timestamps as integers in arrival order.",
+      "metric": "json",
+      "answer": [0, 3, 10, 13]
+    },
+    {
+      "id": "cli-12",
+      "category": "runtime",
+      "prompt": "消息处理器按（租户，消息号）去重，只处理每个组合第一次出现的消息。此前没有处理过任何消息。现在依次收到第 1 条（甲，7）、第 2 条（乙，7）、第 3 条（甲，7）、第 4 条（甲，8）、第 5 条（乙，7）。哪些消息会被处理？",
+      "metric": "choice",
+      "choices": ["第 1、4 条", "第 1、2、4 条", "第 1、2、3、4 条", "第 3、4、5 条"],
+      "answer": "B"
+    }
+  ]
+}

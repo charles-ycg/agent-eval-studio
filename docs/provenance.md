@@ -20,6 +20,8 @@ The wheel works offline with no required third-party Python packages. Source arc
 
 ## Public data
 
+The [120-task comparison](../benchmarks/field/README.md) uses two pinned [source snapshots](../benchmarks/field/SOURCES.md). In addition to Qwen3-0.6B it uses [Qwen3-4B-Instruct-2507-4bit](https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit/tree/50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b) ([file hashes](../benchmarks/field/models4.sha256)). The source distribution contains IDs, derived labels, short replies, hashes and scores. It omits source passages and patches. HotpotQA annotations and their article-number adaptations retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [NOTICE](../NOTICE).
+
 | Upstream source | What the source archives contain |
 | --- | --- |
 | [Sierra Research, τ²-Bench](https://github.com/sierra-research/tau2-bench/blob/37199f36924c8896f5e048360691f8476cd89ba1/LICENSE) · MIT repository | [Counts](../benchmarks/tau2/README.md) from 456 archived Telecom runs. The archive is a separate download. The optional transfer export keeps call structure and omits dialogue. |

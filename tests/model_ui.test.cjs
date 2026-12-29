@@ -172,8 +172,11 @@ test("model import diagnostics keep item numbers, method hints and unknown error
     ["Prediction 2: check duplicate IDs and use contiguous trials starting at 1.",/第 2 条回答.*id.*trial.*重复.*1/],
     ["Prediction 5: supply an existing id and exactly one text or error code.",/第 5 条回答.*id.*text.*error/],
     ["Prediction 6: supply an existing id and exactly one option_logprobs or error code.",/第 6 条回答.*id.*option_logprobs.*error/],
-    ["Choice likelihood requires only multiple-choice questions.",/选项似然.*选择题/],
-    ["Compare generated answers and conditional likelihoods in separate reports.",/生成回答.*选项似然.*分开/],
+    ["Choice likelihood requires only multiple-choice questions.",/选项得分.*选择题.*实际回答/],
+    ["Compare generated answers and conditional likelihoods in separate reports.",/实际回答.*选项得分.*分开/],
+    ["Raw choice likelihood uses a fixed prefix without generation settings.",/选项得分.*repeats/],
+    ["Unknown protocol. Import saved answers with model attach.",/数据集与接入.*实际回答.*选项得分/],
+    ["Check the number of options and the total probability mass of option_logprobs.",/option_logprobs.*每个选项.*概率.*1/],
     ["Preview exceeds 5,000 predictions or 8 MiB of expanded questions. Use model score.",/5,000.*8 MiB.*model score/]
   ]) {
     view.fetch=async()=>({ok:false,status:400,json:async()=>({error})});
@@ -188,6 +191,9 @@ test("model import diagnostics keep item numbers, method hints and unknown error
   en.view.fetch=async()=>({ok:false,status:400,json:async()=>({error:wrongFile})});
   await en.view.score([file(source)]);
   assert.equal(en.get("error").textContent,wrongFile);
+  en.view.fetch=async()=>({ok:false,status:400,json:async()=>({error:"Choice likelihood requires only multiple-choice questions."})});
+  await en.view.score([file(source)]);
+  assert.match(en.get("error").textContent,/Option scores.*multiple-choice.*Generated answers/);
   en.view.fetch=async()=>({ok:false,status:502,json:async()=>null});
   await en.view.score([file(source)]);
   assert.equal(en.get("error").textContent,"Local request failed · HTTP 502");
@@ -319,16 +325,21 @@ test("choice likelihood keeps precise conditional scores and marks a top tie as 
           {...row,trial:2,text:"B",status:"correct",option_logprobs:[-1.00000002,-1.00000001]}]};
   view.fetch=async()=>response({...preview,runs:[run]});
   await view.score([file(source)]);
-  assert.match(get("origin").textContent,/Choice likelihood/);
+  assert.match(get("origin").textContent,/Option scores/);
   assert.match(get("legend").textContent,/Unscored/);
-  assert.match(get("detail").textContent,/Unscored Highest scores tied.*Conditional log probabilities.*A  -1 B  -1/);
+  assert.match(get("detail").textContent,/Unscored Highest scores tied.*Higher scores.*log probabilities.*A  -1 B  -1/);
   assert.doesNotMatch(get("detail").textContent,/Request error|Selected|Empty reply/);
   get("list").children[1].onclick();
   assert.match(get("detail").textContent,/Selected B.*A  -1.00000002 B  -1.00000001/);
   view.fetch=async()=>response(preview);
   await view.score([file(source)]);
   assert.match(get("legend").textContent,/Request error/);
-  assert.doesNotMatch(get("detail").textContent,/Conditional log probabilities|Selected/);
+  assert.doesNotMatch(get("detail").textContent,/log probabilities|Selected/);
+  const zh=await start("");
+  zh.view.fetch=async()=>response({...preview,runs:[run]});
+  await zh.view.score([file(source)]);
+  assert.match(zh.get("origin").textContent,/选项得分/);
+  assert.match(zh.get("detail").textContent,/最高分并列.*分数越高.*A  -1 B  -1/);
 });
 
 test("malformed, oversized and rejected uploads leave the prior preview intact",async()=>{
@@ -391,9 +402,13 @@ test("perplexity is loaded on demand and cannot replace the answer report",async
   await get("openPpl").onclick();
   await get("pplFile").onchange({target:{files:[file("{}")]}});
   assert.deepEqual(calls,[["/api/model/language-demo",undefined],["/api/model/ppl?lang=en",source],["/api/model/ppl?lang=en","{}"]]);
-  assert.match(get("likelihood").textContent,/2.7183/);
+  assert.match(get("likelihood").textContent,/Total loss.*Mean loss.*PPL.*2\.0000.*1\.0000.*2\.7183/);
   get("pplRaw").onclick();
   get("pplExport").onclick();
   assert.deepEqual(downloads,[{name:"likelihood.json",text:"{}"},{name:"perplexity.json",text:JSON.stringify(summary)}]);
   assert.match(get("detail").textContent,/Regressed/);
+  const zh=await start("");
+  zh.view.fetch=async path=>response(path.includes("language-demo") ? source : summary);
+  await zh.get("openPpl").onclick();
+  assert.match(zh.get("likelihood").textContent,/总损失.*平均损失.*困惑度.*2\.0000.*1\.0000.*2\.7183/);
 });

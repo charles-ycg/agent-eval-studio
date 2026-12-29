@@ -5,7 +5,7 @@ const { readFileSync } = require("node:fs");
 const { createContext, runInContext } = require("node:vm");
 const { setImmediate: flush } = require("node:timers/promises");
 
-const app = ["history.js", "app.js"].map(name =>
+const app = ["history.js", "home.js", "app.js"].map(name =>
   readFileSync(require.resolve("../agent_eval/ui/"+name), "utf8")).join("\n");
 
 function workbench(fetch = () => new Promise(() => {}), search = "") {
@@ -176,8 +176,8 @@ for (const page of ["report", "datasets", "tasks"]) {
     rows.resolve([]);
     await flush();
     assert.equal(previews, page === "report" ? 1 : 0);
-    if (page === "datasets") assert.match(field("sets").textContent, /^暂无数据集 .*保存当前输入/);
-    if (page === "tasks") assert.match(field("history").textContent, /^暂无任务 .*发起评测/);
+    if (page === "datasets") assert.match(field("sets").textContent, /^暂无数据集 .*导入 JSON.*保存数据集.*保存全部用例/);
+    if (page === "tasks") assert.match(field("history").textContent, /^暂无任务 .*选择数据集.*发起任务.*查看报告/);
   });
 }
 test("starting a background run keeps the preview language", async () => {
@@ -188,6 +188,8 @@ test("starting a background run keeps the preview language", async () => {
       return new Promise(()=>{});
     }, "?lang="+lang);
     view.startTask(7,"demo v1","demo");
+    const hint=view.document.getElementById("context").textContent;
+    assert.match(hint,lang==="zh" ? /已有记录.*不会运行智能体.*导入新记录/ : /saved records.*without running.*import.*new records/);
     view.document.getElementById("actionForm").onsubmit({preventDefault(){}});
     await flush();
     assert.deepEqual(posts,[["/api/tasks",{name:"demo",dataset_id:7,lang}]]);
@@ -595,6 +597,58 @@ test("prioritize changed outcomes without hiding critical cases",()=>{
   const make=(status,change)=>({change,candidate:{status}});
   const list=[make("fail","same"),make("pass","fixed"),make("fail","regressed"),make("critical","regressed")];
   assert.deepEqual(list.sort((a,b)=>priority(a)-priority(b)).map(priority),[0,1,2,4]);
+});
+
+test("only a passed current case with a failed optional handoff check needs review",()=>{
+  const {failedHandoffIndex}=workbench();
+  const check={status:"fail",where:{type:"handoff"},required:false};
+  const baseline={status:"pass",checks:[check]};
+  const find=(status,rule)=>failedHandoffIndex({baseline,candidate:{status,score:50,checks:[rule]}});
+  assert.equal(find("pass",check),0);
+  for (const status of ["fail","critical","unknown"]) assert.equal(find(status,check),-1);
+  for (const change of [{status:"pass"},{status:"unknown"},{required:true},{required:undefined},
+    {critical:true},{where:{type:"tool"}},{where:undefined}]) {
+    assert.equal(find("pass",{...check,...change}),-1);
+  }
+});
+
+test("handoff review filters cases, opens the failed check and follows the current variant",()=>{
+  const rule={status:"fail",required:false,weight:1,label:"Formatting",reason:"format",evidence:[]};
+  const handoff={...rule,label:"Source pages",where:{type:"handoff"},reason:"Check the page numbers"};
+  const row=(id,status,checks)=>({id,title:id,group:"Review",candidate:{events:[],score:50,status,checks}});
+  const normal=row("clean","pass",[rule]), failed=row("failed","fail",[{...rule,required:true}]);
+  const review=row("check","pass",[rule,handoff,handoff]);
+  const summary={baseline_pass:null,total:3,pass:2,fail:1,unknown:0,critical:0,gate:false};
+  const reports=[{rows:[normal,failed],summary:{...summary,total:2,pass:1}},{rows:[review,normal,failed],summary}];
+  for (const lang of ["","?lang=en"]) {
+    const view=workbench(undefined,lang), get=view.document.getElementById;
+    view.Option=class { constructor(text,value){this.text=text;this.value=value;} };
+    view.renderReplay=()=>"";
+    view.reports=reports;
+    runInContext("experiment={reports,variants:[{name:'A'},{name:'B'}]}",view);
+    get("search").value=get("group").value="";
+    get("summary").querySelectorAll=get("variants").querySelectorAll=()=>[];
+    get("work").classList={toggle(){}};
+    const picker=get("picker"),filter=get("filter");
+    picker.add=picker.append;
+    picker.selectedIndex=0;
+    Object.defineProperty(picker,"options",{get(){return this.children;}});
+    filter.replaceChildren=function(...options){this.children=options;this.value=options[0].value;};
+    const option=()=>filter.children[1].children.find(x=>x.value==="handoff");
+    view.showPair(-1,1,reports[1]);
+    assert.equal(option().text,lang?"Passed, check handoff":"已通过，交接待核对");
+    assert.equal(runInContext("active",view),0);
+    filter.value=option().value;
+    filter.onchange();
+    assert.equal(get("count").textContent,"1/3");
+    assert.equal(picker.children[0].value,"check");
+    assert.equal(runInContext("active",view),1);
+    assert.match(get("detail").textContent,/Source pages.*Check the page numbers/);
+    view.showPair(-1,0,reports[0]);
+    assert.equal(option(),undefined);
+    assert.equal(filter.value,"all");
+    assert.equal(get("count").textContent,"2/2");
+  }
 });
 
 function historyView() {

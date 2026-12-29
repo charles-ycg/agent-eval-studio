@@ -20,7 +20,7 @@ Pick one of seven examples. The evaluator works offline with no model or API key
 
 Open the `team` example. Both sides pass two tasks. In **Matrix**, select the red `NOTE-1` cell in `parallel`. Follow the two reader links to event #4, then open **Compare traces**. The editor selected A with both answers in its input. The [controlled replay](../benchmarks/handoff_effect/README.md) tests whether changing those answers changes the selection.
 
-打开 `team`。单体和并行组都通过了两题。在**实验矩阵**点开 `parallel` 列中失败的 `NOTE-1`，沿两个读者的连线找到事件 #4，进入**双轨对照**。编辑收到了两条回答，却选了 A。[对照实验](../benchmarks/handoff_effect/README.md)进一步检验改写读者的回答能否改变编辑的选择。
+打开 `team`。单体和并行组都通过了两题。在**实验矩阵**点开 `parallel` 列中失败的 `NOTE-1`，沿两个读者的连线找到事件 #4，进入**对比步骤**。编辑收到了两条回答，却选了 A。[对照实验](../benchmarks/handoff_effect/README.md)进一步检验改写读者的回答能否改变编辑的选择。
 
 ## GitHub Actions
 

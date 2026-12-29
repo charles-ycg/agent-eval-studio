@@ -238,7 +238,7 @@ function answer(run,row) {
       const letter=String.fromCharCode(65+i);
       scores.append(node("code",letter===row.text?"chosen":"",letter+"  "+display(score)));
     });
-    card.append(node("span","dim",t("条件对数概率（自然对数）","Conditional log probabilities (nats)")),scores);
+    card.append(node("span","dim",t("分数越高，模型越倾向选它（对数概率）","Higher scores mean a stronger preference (log probabilities)")),scores);
   }
   if (row.prediction!=null && display(row.prediction)!==text)
     card.append(node("code","",t("判分值 ","Parsed ")+display(row.prediction)));
@@ -281,7 +281,7 @@ function showRow(i,step=0) {
   if (split>=0) prompt.append(node("span","options",row.prompt.slice(split)));
   detail.replaceChildren(node("div","line",meta,pager),prompt,
     node("div","expected",t("参考答案","Reference answer"),node("code","",display(row.answer)),
-      node("small","",choiceMode() ? t("按带前导空格的标签取最高分","Highest score for a space-prefixed label") : metrics[row.metric])),cards);
+      node("small","",choiceMode() ? t("选得分最高的一项，并列时不作判定","Highest score wins. Ties are unscored.") : metrics[row.metric])),cards);
   if (step) {
     const direction=visible[i+step] ? step : -step;
     pager.children[direction>0 ? 1 : 0].focus({preventScroll:true});
@@ -347,19 +347,19 @@ function attachHint() {
   $("attachError").hidden=true;
   $("sampleFiles").hidden=likelihood;
   $("predictionHint").textContent=likelihood ?
-    t("仅限选择题。用数组或 JSONL，每题含 id 和按 A、B… 排列的 option_logprobs。",
-      "All-choice datasets only. Array or JSONL with id and option_logprobs in A, B… order.") :
+    t("仅限选择题。用 JSON 数组或 JSONL，每题填写 id 和各选项的得分（option_logprobs，按 A、B… 排列）。",
+      "Multiple choice only. Use a JSON array or JSONL with id and option_logprobs for each question, in A, B… order.") :
     t("数组或 JSONL，每题含 id 和 text，失败时改用 error。","Array or JSONL with id and text, or error on failure.");
   const names=Array.from($("predictionFiles").files,runLabel);
   $("runNames").textContent=names.length ? t("运行顺序 · ","Run order · ")+names.join(" → ") : "";
 }
 async function attachBody() {
   const [dataset]=$("datasetFile").files, files=Array.from($("predictionFiles").files);
-  if (!dataset || !files.length) throw Error(t("请选择题集和至少一份回答文件。","Choose a dataset and at least one prediction file."));
+  if (!dataset || !files.length) throw Error(t("请选择题集和至少一份回答或得分文件。","Choose a dataset and at least one file of answers or scores."));
   checkSize([dataset,...files]);
   const names=files.map(runLabel), protocol=$("protocol").value;
   if (names.includes("") || new Set(names).size!==names.length)
-    throw Error(t("请确保回答文件去掉扩展名后名称非空且互不重复。","Use distinct, nonempty file names before the extension."));
+    throw Error(t("去掉扩展名后，文件名不能为空或重复。","Use distinct, nonempty file names before the extension."));
   const questions=await readFile(dataset,true);
   const runs=[];
   for (const [i,file] of files.entries()) {
@@ -380,19 +380,28 @@ const importHints=new Map([
   ["Item: check the answer for exact, choice, number or json.","请核对 metric 和 answer。选择题用大写选项字母，数值和精确匹配用字符串，JSON 用对象或数组。"],
   ["Every question must have a prediction or explicit error for each trial.","请核对每题的回答次数。每次试验都应恰有一条记录，失败时填写 error 错误码。若设置了 repeats，次数须与之相符。"],
   ["Prediction: check duplicate IDs and use contiguous trials starting at 1.","请检查 id 和 trial 的组合是否重复。每题的 trial 从 1 连续编号，attempts 应为正整数。"],
-  ["Prediction: supply an existing id and exactly one text or error code.","请核对题目 id 和评分方式。生成回答只填 text 或 error 其中一项。"],
-  ["Prediction: supply an existing id and exactly one option_logprobs or error code.","请核对题目 id 和评分方式。选项似然只填 option_logprobs 或 error 其中一项。"],
-  ["Choice likelihood requires only multiple-choice questions.","选项似然仅支持全为选择题的题集。其他题型请用生成回答评分。"],
-  ["Compare generated answers and conditional likelihoods in separate reports.","生成回答和选项似然需要分开导入和对比。"],
-  ["Unknown protocol. Import saved answers with model attach.","无法识别 protocol。请用「数据集与接入」选择生成回答或选项似然，重新导入题集和回答。"],
-  ["Check the number of options and the total probability mass of option_logprobs.","请按选项顺序填写 option_logprobs，每项一个非正对数概率，转换为概率后总和不能超过 1。"],
+  ["Prediction: supply an existing id and exactly one text or error code.","请核对题目 id 和评分方式。「实际回答」只填 text 或 error 其中一项。"],
+  ["Prediction: supply an existing id and exactly one option_logprobs or error code.","请核对题目 id 和评分方式。「选项得分」只填 option_logprobs 或 error 其中一项。"],
   ["Dataset fingerprint changed. Use the original questions and reference answers.","题集指纹不匹配。请恢复原始题集，包括题目、参考答案和元数据。"],
   ["Use the same dataset version, split, questions, choices and answers across runs.","请仅对比同一题集的运行文件，核对版本、划分、题目、选项和答案。"],
   ["Run names must be unique. Give each capture a different --name.","运行名重复。请为每组运行设置不同的 name，命令行可用 --name 指定。"],
   ["Runs must cover the same number of trials.","请确保每组运行对每题的试验次数一致。"],
   ["Preview exceeds 5,000 predictions or 8 MiB of expanded questions. Use model score.","预览超过 5,000 条回答或展开后的题目超过 8 MiB。请减少运行数量或用命令行 model score 评分。"]
 ]);
+const scoreHints=new Map([
+  ["Choice likelihood requires only multiple-choice questions.",t("「选项得分」只支持选择题。题集包含其他题型时，请改用「实际回答」。",
+    "Option scores only work for multiple-choice questions. For mixed datasets, use Generated answers.")],
+  ["Compare generated answers and conditional likelihoods in separate reports.",t("请将「实际回答」和「选项得分」分开导入和对比。",
+    "Import generated answers and option scores separately.")],
+  ["Raw choice likelihood uses a fixed prefix without generation settings.",t("请移除生成参数。「选项得分」只允许设置重复次数 repeats。",
+    "Remove generation settings. Option scores only accept repeats.")],
+  ["Unknown protocol. Import saved answers with model attach.",t("无法识别评分方式。请在「数据集与接入」中选择「实际回答」或「选项得分」后重新导入。",
+    "Unknown scoring method. Open Datasets & scoring, choose Generated answers or Option scores and import again.")],
+  ["Check the number of options and the total probability mass of option_logprobs.",t("请检查 option_logprobs。每个选项填一个不大于 0 的对数概率，换算成概率后总和不能超过 1。",
+    "Check option_logprobs. Use one log probability per option, each at most 0. The probabilities must add up to at most 1.")]
+]);
 function importHint(message) {
+  if (scoreHints.has(message)) return scoreHints.get(message);
   if (english) return message;
   const match=/^(Item|Prediction) (\d+): (.+)$/.exec(message);
   if (!match) return importHints.get(message) || message;
@@ -436,7 +445,7 @@ function render(source,raw,origin) {
   $("origin").hidden=false;
   $("origin").textContent=origin==="file" ? t("本地导入","Imported") :
     origin==="input" ? t("命令行快照","CLI snapshot") : t("离线示例","Offline demo");
-  if (choiceMode()) $("origin").append(t(" · 选项似然"," · Choice likelihood"));
+  if (choiceMode()) $("origin").append(t(" · 选项得分"," · Option scores"));
   $("caseHeading").textContent=choiceMode()?t("逐题选项对照","Option comparison"):t("逐题对照","Answer comparison");
   $("legend").replaceChildren(...statuses.map(key=>node("span",key,label(key))));
   $("dataset").textContent=[dataset.name,dataset.split,dataset.count+t(" 题",dataset.count===1?" question":" questions"),
@@ -567,8 +576,9 @@ async function perplexity(file) {
     const rows=[result,...result.groups].map(r=>[r.name??t("合计","Total"),r.segments,display(r.tokens),
       ...[r.nll_nats,r.loss_nats,r.perplexity].map(value=>numeric(value).toFixed(4))]);
     $("likelihood").replaceChildren(
-      table([t("分组","Group"),t("段数","Segments"),"Tokens","NLL (nats)","Loss (nats)","PPL"],rows,"ppl"),
-      node("details","",node("summary","",t("模型与语料","Model and corpus")),node("code","",result.model),
+      table([t("分组","Group"),t("段数","Segments"),t("计分 token 数","Tokens"),t("总损失 (nats)","Total loss (nats)"),
+        t("平均损失 (nats)","Mean loss (nats)"),t("困惑度 (PPL)","PPL")],rows,"ppl"),
+      node("details","",node("summary","",t("模型、原文和分词方式","Model, text and tokenizer")),node("code","",result.model),
         node("code","","Tokenizer  "+result.tokenizer),node("code","","SHA-256  "+result.sha256),node("p","",result.context)));
     status.textContent=(file ? file.name : t("离线示例","Offline demo"))+" · "+result.model.split("@sha256:")[0];
     $("pplRaw").onclick=()=>download(source,"likelihood.json");

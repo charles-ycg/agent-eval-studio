@@ -26,3 +26,16 @@ agent_eval/ui/**
 !agent_eval/ui/models.html
 !agent_eval/ui/models.css
 !agent_eval/ui/models.js
+!agent_eval/ui/shell.css
+!agent_eval/ui/shell.js
+!agent_eval/ui/home.js
+!agent_eval/ui/lab.css
+!agent_eval/ui/lab.js
+!agent_eval/ui/annotation.css
+!agent_eval/ui/annotation.js
+!agent_eval/ui/catalog.css
+!agent_eval/ui/catalog.js
+!agent_eval/datasets/
+agent_eval/datasets/**
+!agent_eval/datasets/cli-regression.json
+!agent_eval/datasets/creative-prompts.json

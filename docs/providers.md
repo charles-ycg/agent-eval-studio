@@ -1,6 +1,8 @@
 # Model API guide · 模型 API 接入
 
-For [direct model evaluation · 基模评测](model-evaluation.md), use the same endpoint settings with `model run`. 选项似然和原文困惑度另需逐词元概率，普通对话接口不能提供所需证据。
+For [model evaluation](model-evaluation.md), use these settings with `model run` to collect answers. To check which option the model prefers, supply scores for each option. Next-token prediction needs scores for the original text, either per token or summed over each passage. A chat reply alone is not enough.
+
+做[基模评测](model-evaluation.md)时，按本页配置接口，用 `model run` 采集实际回答。想看模型更倾向选哪个答案，需要每个选项的得分。想看模型有多擅长预测下文，需要它给原文中每个片段（token）的概率或每段文字的汇总分数。只拿到聊天回答还不够。
 
 [Local Qwen, capture and judges · 本机 Qwen 与裁判](models.md) · [Team API · 团队采集](team-api.md) · [CLI / SDK / HTTP](reference.md)
 

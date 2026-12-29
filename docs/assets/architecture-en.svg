@@ -1,38 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="220" viewBox="0 0 1120 220" role="img" aria-labelledby="title">
-  <title id="title">Collect · Agent or model API · Saved traces → Align cases · Task ID and input · Trial and checks → Score events · Verdict and evidence · Handoffs and cost → Inspect · CLI and CI · Local workbench</title>
-  <rect width="1120" height="220" fill="#10243b" rx="16"/>
-  <path d="M34 100H1086" stroke="#486483" stroke-width="2"/>
-  <g stroke="#7edccc" stroke-width="2" fill="none" stroke-linejoin="round">
-    <path d="m287 94 7 6-7 6M557 94l7 6-7 6m270-12 7 6-7 6"/>
-  </g>
-  <g font-family="system-ui, sans-serif">
-    <g transform="translate(40 0)">
-      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">01</text>
-      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Collect</text>
-      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
-      <text y="143" font-size="19" fill="#dfedff">Agent or model API</text>
-      <text y="178" font-size="19" fill="#dfedff">Saved traces</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="678" viewBox="0 0 1080 678" role="img" aria-labelledby="title desc">
+  <title id="title">Four evaluation layers and the shared scoring engine</title>
+  <desc id="desc">Evaluate model answers, agent actions, team handoffs or redacted production traces independently. The workbench links comparisons to checks and recorded evidence.</desc>
+  <rect width="1080" height="678" rx="20" fill="#10243B"/>
+  <path d="M0 20Q0 0 20 0H1060Q1080 0 1080 20V480H0Z" fill="#F1F6FD"/>
+  <path d="M0 58H1080M82 163H1052M82 268H1052M82 373H1052M356 75V461M748 75V461" fill="none" stroke="#CCDBEA" stroke-width="1.4"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="32" y="38" font-size="20" font-weight="650" fill="#476180">Evaluation layer</text>
+    <text x="386" y="38" font-size="20" font-weight="650" fill="#476180">What to check</text>
+    <text x="777" y="38" font-size="20" font-weight="650" fill="#476180">Evidence and outcomes</text>
+    <path d="M50 133V185m-6-7 6 7 6-7M50 238V290m-6-7 6 7 6-7M50 343V395m-6-7 6 7 6-7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#7D99BA" stroke-width="2"/>
+    <g id="model" transform="translate(0 110)">
+      <rect x="27" y="-23" width="46" height="46" rx="13" fill="#205E9B"/>
+      <text x="50" y="7" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">01</text>
+      <text x="93" y="-5" font-size="22" font-weight="700" fill="#10243B">Model evaluation</text>
+      <text x="93" y="25" font-size="20" font-weight="450" fill="#4F6882">Question sets and replies</text>
+      <text x="386" y="-7" font-size="20" font-weight="550" fill="#19324B">Knowledge, reasoning, code</text>
+      <text x="386" y="25" font-size="20" font-weight="450" fill="#354D66">Output format and repeated trials</text>
+      <text x="777" y="-7" font-size="20" font-weight="550" fill="#19324B">Accuracy, invalid replies</text>
+      <text x="777" y="25" font-size="20" font-weight="450" fill="#354D66">Reliability across trials</text>
     </g>
-    <g transform="translate(310 0)">
-      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">02</text>
-      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Align cases</text>
-      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
-      <text y="143" font-size="19" fill="#dfedff">Task ID and input</text>
-      <text y="178" font-size="19" fill="#dfedff">Trial and checks</text>
+    <g id="agent" transform="translate(0 215)">
+      <rect x="27" y="-23" width="46" height="46" rx="13" fill="#135D81"/>
+      <text x="50" y="7" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">02</text>
+      <text x="93" y="-5" font-size="22" font-weight="700" fill="#10243B">Agent evaluation</text>
+      <text x="93" y="25" font-size="20" font-weight="450" fill="#4F6882">Actions and observations</text>
+      <text x="386" y="-7" font-size="20" font-weight="550" fill="#19324B">Step dependencies, tool calls</text>
+      <text x="386" y="25" font-size="20" font-weight="450" fill="#354D66">Task completion and final state</text>
+      <text x="777" y="-7" font-size="20" font-weight="550" fill="#19324B">Verdicts and failed steps</text>
+      <text x="777" y="25" font-size="20" font-weight="450" fill="#354D66">Receipts and state checks</text>
     </g>
-    <g transform="translate(580 0)">
-      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">03</text>
-      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Score events</text>
-      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
-      <text y="143" font-size="19" fill="#dfedff">Verdict and evidence</text>
-      <text y="178" font-size="19" fill="#dfedff">Handoffs and cost</text>
+    <g id="multi-agent" transform="translate(0 320)">
+      <rect x="27" y="-23" width="46" height="46" rx="13" fill="#0D7068"/>
+      <text x="50" y="7" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">03</text>
+      <text x="93" y="-5" font-size="22" font-weight="700" fill="#10243B">Multi-agent evaluation</text>
+      <text x="93" y="25" font-size="20" font-weight="450" fill="#4F6882">Team traces</text>
+      <text x="386" y="-7" font-size="20" font-weight="550" fill="#19324B">Roles, messages, handoffs</text>
+      <text x="386" y="25" font-size="20" font-weight="450" fill="#354D66">Labeled error paths and recovery</text>
+      <text x="777" y="-7" font-size="20" font-weight="550" fill="#19324B">Team gains and overhead</text>
+      <text x="777" y="25" font-size="20" font-weight="450" fill="#354D66">Mismatches and linked events</text>
     </g>
-    <g transform="translate(850 0)">
-      <text y="42" font-size="15" font-weight="600" fill="#7edccc" letter-spacing="1.2">04</text>
-      <text y="77" font-size="24" font-weight="650" fill="#ffffff">Inspect</text>
-      <circle cx="4" cy="100" r="7" fill="#10243b" stroke="#7edccc" stroke-width="3"/>
-      <text y="143" font-size="19" fill="#dfedff">CLI and CI</text>
-      <text y="178" font-size="19" fill="#dfedff">Local workbench</text>
+    <g id="production" transform="translate(0 425)">
+      <rect x="27" y="-23" width="46" height="46" rx="13" fill="#15574F"/>
+      <text x="50" y="7" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">04</text>
+      <text x="93" y="-5" font-size="22" font-weight="700" fill="#10243B">Production evaluation</text>
+      <text x="93" y="25" font-size="20" font-weight="450" fill="#4F6882">Offline replay</text>
+      <text x="386" y="-7" font-size="20" font-weight="550" fill="#19324B">Redacted real tasks</text>
+      <text x="386" y="25" font-size="20" font-weight="450" fill="#354D66">Version and business checks</text>
+      <text x="777" y="-7" font-size="20" font-weight="550" fill="#19324B">Fixes, regressions, CI gate</text>
+      <text x="777" y="25" font-size="20" font-weight="450" fill="#354D66">Cost per success if recorded</text>
+    </g>
+    <g id="engine">
+      <path d="M30 606H1050" stroke="#3E5770" stroke-width="1.5"/>
+      <path d="M240 543h36m-8-8 8 8-8 8m229-8h36m-8-8 8 8-8 8m235-8h36m-8-8 8 8-8 8" fill="none" stroke="#79CFC6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+      <text x="131" y="532" font-size="23" font-weight="650" fill="#82E4CE" text-anchor="middle">Intake</text>
+      <text x="131" y="568" font-size="19" font-weight="450" fill="#EBF4FE" text-anchor="middle">SDK · CLI · Workbench</text>
+      <text x="387" y="532" font-size="23" font-weight="650" fill="#82E4CE" text-anchor="middle">Alignment</text>
+      <text x="387" y="568" font-size="19" font-weight="450" fill="#EBF4FE" text-anchor="middle">Cases · Trials · Rules</text>
+      <text x="647" y="532" font-size="23" font-weight="650" fill="#82E4CE" text-anchor="middle">Scoring</text>
+      <text x="647" y="568" font-size="19" font-weight="450" fill="#EBF4FE" text-anchor="middle">Rules · Optional judge</text>
+      <text x="932" y="532" font-size="23" font-weight="650" fill="#82E4CE" text-anchor="middle">Analysis</text>
+      <text x="932" y="568" font-size="19" font-weight="450" fill="#EBF4FE" text-anchor="middle">Paired stats · Reports · CI</text>
+      <path d="M325 630V654M748 630V654" stroke="#607A95" stroke-width="1.5"/>
+      <text x="162" y="649" font-size="19" font-weight="500" fill="#BFD5EE" text-anchor="middle">Python scoring engine</text>
+      <text x="536" y="649" font-size="19" font-weight="500" fill="#BFD5EE" text-anchor="middle">SQLite for trace revisions and runs</text>
+      <text x="913" y="649" font-size="19" font-weight="500" fill="#BFD5EE" text-anchor="middle">JSON inputs and reports</text>
     </g>
   </g>
 </svg>

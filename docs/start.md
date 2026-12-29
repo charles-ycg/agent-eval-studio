@@ -4,9 +4,9 @@
 
 ## First case · 运行首例
 
-For [direct model evaluation](model-evaluation.md), use a checkout containing `agent_eval/model_cli.py` or a wheel built from that checkout. The published v0.5.0 wheel supports the agent examples below.
+Use the current source for [model evaluation](model-evaluation.md) and the [workbench](workbench.md). This checkout targets `agent-eval-workbench` 0.6.0. Until that version is published on PyPI, run from source or install a [locally built wheel](distribution.md).
 
-使用[基模评测](model-evaluation.md)请确认源码包含 `agent_eval/model_cli.py`，或从这份源码构建安装包。下方 Agent 示例也适用于已发布的 v0.5.0。
+要试用[基模评测](model-evaluation.md)和[工作台](workbench.md)，直接运行当前源码即可。这版的 Python 包名是 `agent-eval-workbench`，版本为 0.6.0。上架 PyPI 前，请用源码或[自己构建的安装包](distribution.md)。
 
 Clone the [repository](https://github.com/charles-ycg/agent-eval-studio) or unpack its source archive. Enter the directory containing `pyproject.toml`. Python 3.10+ is sufficient. On Windows replace `python3` with `py -3`. The tests below work offline.
 
@@ -22,20 +22,24 @@ Expect `CHAT-01` to pass. For `HO-01` the command prints `binding (fail) #2 #4`.
 
 中文界面可省去 `--lang en`。进入[取件实验](http://127.0.0.1:8765/?example=handoff)，选择 `HO-01` 的第 4 步，对比两组退货单号。`HO-02` 也逆序返回，但请求和回执关联正确。按 Ctrl+C 停止。
 
+**Try a model.** Open **More tools → Models** to check saved answers offline. For a new response, [try one question](model-evaluation.md#one-request) or enable [Playground](playground.md) on your own machine. Check the destination and price before sending.
+
+**试用模型**　打开「更多工具 → 基模评测」，就能给示例里的回答重新打分。想让模型当场答题，可以在终端[输入密钥试一题](model-evaluation.md#one-request)，也可以在自己的电脑上开启[在线调试](playground.md)。发送前先核对服务地址和费用。
+
 ## Install the CLI · 安装命令行
 
-For the SDK and CLI outside the source tree, install from your local checkout. Building from source may download build tools. The wheel has no runtime dependencies.
+**Use a fresh virtual environment.** A different project on PyPI named `agent-eval-studio` provides the same `agent-eval` command and `agent_eval` import. Keep it out of this environment. Our [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0) uses the old package name and interface and predates model evaluation.
 
-**Install source:** The PyPI name `agent-eval-studio` currently points to a different distribution. To install this project, use this checkout or a wheel from the [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0). Do not use the unqualified `pip install agent-eval-studio` command.
+**请新建虚拟环境。** PyPI 上的 `agent-eval-studio` 是另一个项目。两个项目都用 `agent-eval` 命令和 `agent_eval` 模块，装在一起会相互覆盖。上面的 GitHub v0.5.0 下载页提供旧包，使用旧界面，不含基模评测。
 
-**安装来源：** PyPI 同名包目前为另一个项目。请从本仓库源码安装，或下载上述 GitHub v0.5.0 Release 的 wheel，不要直接执行 `pip install agent-eval-studio`。
+Install from the checkout to use the SDK and CLI anywhere. Building from source may download build tools. The wheel needs only Python 3.10+ at runtime.
 
-要在任意目录使用 SDK 与命令行，选用当前源码或已取得的本地 wheel。示例使用 macOS 与 Linux 路径，Windows 对应 `.venv\Scripts\python.exe`。
+从源码安装后就能在其他目录使用 SDK 和命令行。安装时可能需要下载构建工具。Windows 上可用 `.venv\Scripts\python.exe` 和 `.venv\Scripts\agent-eval.exe`。
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install .
-.venv/bin/python -m agent_eval score --example handoff --summary
+.venv/bin/agent-eval score --example handoff --summary
 ```
 
 For an offline install, place the wheel under `dist/` and run these commands from the project root instead of installing from source.
@@ -44,22 +48,26 @@ For an offline install, place the wheel under `dist/` and run these commands fro
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index ./dist/agent_eval_studio-0.5.0-py3-none-any.whl
+.venv/bin/python -m pip install --no-index ./dist/agent_eval_workbench-0.6.0-py3-none-any.whl
 .venv/bin/agent-eval serve --port 8765 --lang en
 ```
 
 ## Save a run · 保存一次评测
 
-1. Open **Examples** and choose **Parallel pickups**. Use **Import JSON** for your own [input](format.en.md).
-2. Choose **Save dataset** and give this revision a name. Start a task from **Datasets**.
-3. Open the finished report in **History**. A completed task can still fail its checks. Inspect **Breakdown**, the matrix and the events behind each failed rule.
+1. In **Experiments**, open **Examples** and choose **Parallel pickups**. Use **Import JSON** for your own [input](format.en.md).
+2. Choose **Save dataset** and give this revision a name. In **Datasets → My datasets**, choose **Start run**.
+3. Open the finished report in **Run history**. A completed task can still fail its checks. Inspect **Breakdown**, the matrix and the events behind each failed rule.
 4. [Export counts only](sharing.md#share-counts-only) for a compact summary. A full report contains raw traces. To rerun, choose **Export JSON → Replay input**, then **Import JSON**.
 
-从「打开示例」选择「并行取件」，也可导入[自己的记录](format.md)。保存数据集后从「数据集」发起任务，在「任务历史」查看结果。完成表示任务已执行，是否达标看门禁。重评时选择「导出 JSON → 可重评的输入」，再选择「导入 JSON」。分享统计可选「仅汇总数字」。`--db :memory:` 关闭即清空，需保留记录时省去此参数。
+在「对比实验 → 打开示例」选择「并行取件」，也可以导入[自己的测试记录](format.md)。点「保存数据集」，再到「数据集 → 自定义」点「发起任务」。在「任务历史」打开报告，查看哪些用例通过了。要把记录留到下次，选「导出 JSON → 可重评的输入」，以后用「导入 JSON」打开。如果只想分享统计数字，选「仅汇总数字」。用 `--db :memory:` 启动时，服务一关，任务和数据集就会清空。要长期保存，请省略这个参数。
+
+To save a smaller set, open **Datasets → Not passed**, choose **Clear selection**, check the cases you want and click **Save as dataset**. Confirm the name and click **Save**. Studio keeps the records for those cases from every version you compared. [Prompt versions](prompt-library.md) stay in this browser even with `--db :memory:`. Export [review labels](annotation.md) before reloading.
+
+只想保存几道题？打开「数据集 → 未通过的用例」，点「取消全选」，勾选需要的题，点「保存为数据集」，确认名称后点「保存」。你比较过的每个版本都会保留这几道题的记录。[提示词](prompt-library.md)保存在当前浏览器里，用 `--db :memory:` 启动也会保留。刷新页面前请先导出[人工标注](annotation.md)。
 
 ## Compare two saved runs · 跨任务对比
 
-Save two revisions of the same evaluation and finish a run for each. In **History → Compare runs**, pick one variant per run. Start with the earlier **Reference**. The workbench compares the saved decisions without a model call or a new history entry. Check **Regressed** and **Fixed**, even if the pass rate stayed flat.
+Save two revisions of the same evaluation and finish a run for each. In **Run history → Compare runs**, pick one variant per run. Start with the earlier **Reference**. The workbench compares the saved decisions without a model call or a new history entry. Check **Regressed** and **Fixed**, even if the pass rate stayed flat.
 
 同一套题的两版输入分别保存并评测后，打开 **任务历史 → 任务对比**。把旧版设为对照组，新版设为当前组，各选一个配置。工作台沿用原判定，不请求模型、不新增记录。即使通过率没变，也要分别检查「退化」和「修复」。
 
@@ -72,7 +80,8 @@ Save two revisions of the same evaluation and finish a run for each. In **Histor
 | `No module named agent_eval` | Run from the source root or install with that interpreter. 回到源码根目录，核对 Python 环境。 |
 | Port busy or database locked · 端口或数据库占用 | Use `python3 -m agent_eval serve --port 0 --db :memory:` and open the printed URL. Use a separate file per persistent process. |
 | `404` on a local URL · 本地链接打不开 | Use the printed `127.0.0.1` URL, including its port. Do not substitute a hostname or forward the port. 使用输出的原始地址。 |
-| Exit code `1` · 门禁未通过 | Inspect failed or unknown checks. The pickup example deliberately includes broken cases. 逐项查看失败或缺证。 |
+| Playground disabled · 无法发送 | Check **More tools → Settings**, confirm the service address and restart with [`serve --playground`](playground.md). 打开「更多工具 → 系统设置」，核对地址，按左侧命令重新启动后刷新页面。
+| Exit code `1` · 门禁拦截或采集未完成 | Inspect failed checks or request errors before retrying. 逐项查看失败、缺证或采集错误。 |
 | Exit code `2` · 参数或输入无效 | Use the input JSON, choose `compare` for a matrix, and check [the format](format.en.md). 检查输入结构与命令。 |
 | Input over 2 MiB · 记录过大 | Use `score` or `compare` on the command line. For online judging see [model data handling](models.md). |
 | Can't compare · 无法切换对照 | Match IDs, user turns and rules. For earlier reports rescore the saved inputs. 用相同规则重评两版。 |

@@ -21,11 +21,12 @@ python3 -m agent_eval analyze --example team --baseline single --candidate paral
 | Command · 命令 | Result · 结果 | Options · 参数 |
 | --- | --- | --- |
 | `model` | [Model evaluation](model-evaluation.md) · [公开题集](model-benchmarks.md) | `list`, `prepare`, `demo`, `run`, `attach`, `score`, `ppl`. Only `run` calls an endpoint. Only `prepare --download` fetches a dataset. |
+| `model run DATASET` | [Test one API question](model-evaluation.md#one-request) with `model run studio-mini --limit 1 --max-requests 1 --ask-key`. 终端隐藏输入单次密钥。 | `--limit N` takes the first N questions. `--max-requests N` rejects a larger plan, counting repeats and possible retries. 两者分别控制题数和请求上限。 |
 | `record FILE` | [New conversations](models.md) as JSON on stdout. 调用被测模型，输出可重评的轨迹。 | [Scenario file](../examples/prompts.json) required. `--repeats 1` and `--max-tokens 256` are positive integer defaults. 每轮各有输出上限。 |
 | `score [FILE]` | Single or paired JSON report. 单组或双组报告。 | `--summary` prints Markdown cases and evidence. |
 | `compare [FILE]` | All configurations and reports as JSON. 全部配置与报告。 | `--summary` prints Markdown configuration totals. |
 | `analyze [FILE]` | Rescore replay inputs offline. Use `--report FILE` instead of an input to analyze recorded verdicts. 双组对照时另含 [`team_value`](value.md)。 | `--baseline NAME` and `--candidate NAME` select distinct runs, defaulting to first and last. A single run has no baseline. Use `--independent` only for independent task pairs. |
-| `serve [FILE]` | Open [raw model runs](model-evaluation.md), agent traces or a [read-only agent report](sharing.md#review-saved-judgments) up to 2 MiB. Use the full printed URL. | `--port` defaults to `8765`. Use `0` for an available port. `--db PATH` selects the history file. |
+| `serve [FILE]` | Open [raw model runs](model-evaluation.md), agent traces or a [read-only agent report](sharing.md#review-saved-judgments) up to 2 MiB. Use the full printed URL. | `--port` defaults to `8765`. Use `0` for an available port. `--db PATH` selects the history file. [`--playground`](playground.md) enables confirmed requests. 默认离线。 |
 
 - **Input · 输入** for `score`, `compare` and `analyze` is a [JSON dataset](format.en.md#compare-and-analyze-runs) or `--example NAME`. Omit both for `demo`. All three accept `handoff`, `demo` and `support`. For `team`, `order`, `swarm` and `retry`, use `compare` or `analyze`. 多组示例用 `compare` 或 `analyze`。 Use `analyze --report FILE` or [Python](#python-sdk) to analyze a full report.
 - **Pair · 对照** — The last command compares `parallel` against `single`. Both passed 2/12. Read `team_value.usage.input_tokens.delta` for the extra 1,938 tokens. 明确指定 `parallel`，否则命令行默认取最后一组 `parallel-reversed`。只有各任务对相互独立时才用 `--independent`。
@@ -33,11 +34,13 @@ python3 -m agent_eval analyze --example team --baseline single --candidate paral
 - **Agent gates** · Top-level `score` and `compare` support [`--judge`](#environment) and `--gate`. The gate requires every case to pass in the sole configuration or all configurations after the first. 基模用 `model score --gate --min-accuracy 0.9` 单独设置门槛，未判定项会拦截。
 - **Exit codes · 退出码** are `0` for success (including failed cases without `--gate`), `1` for a blocked gate or incomplete `record` or `model run` output and `2` for command, configuration, input or I/O errors. 采集不完整仍会输出原始记录，返回 1。
 
+**CLI comparison · CLI 版本对比** From a source checkout, run `python3 -m examples.cli_compare --baseline OLD --candidate NEW` to [preview 12 questions per model](cli-compare.md). Only `--execute` starts Codex CLI. Its request cap counts CLI turns. 预览不调用模型。实际运行使用 CLI 自身的登录配置，CLI 内部请求数与费用可能不同。
+
 ## Environment
 
-Offline replay needs no credentials. Use [process variables](../.env.example) for `model run`, `record` or the [team script](team-api.md) only when making new requests. Enabling `--judge` requires all three judge settings. The SDK takes explicit arguments.
+Offline replay needs no credentials. Use [process variables](../.env.example) for `model run`, `record`, `serve --playground` or the [team script](team-api.md) only when making new requests. Enabling `--judge` requires all three judge settings. The SDK takes explicit arguments.
 
-程序不会自动加载 `.env`。模型与裁判独立配置。远程请求可能计费，先确认授权、接口地址、外发内容与预算。密钥通过运行环境注入，勿写入 URL、命令或轨迹。
+程序不会自动加载 `.env`。模型与裁判独立配置。远程请求可能计费，先确认授权、接口地址、外发内容与预算。密钥通过运行环境注入，勿写入 URL、命令或轨迹。`model run --ask-key` 可在交互终端隐藏输入，仅本次覆盖环境变量。
 
 | Model variable · 被测模型 | Value · 取值 |
 | --- | --- |
@@ -102,9 +105,9 @@ Run `python3 -m agent_eval serve --lang en --db :memory:` for temporary history.
 
 Inside the [container](container.md), `AGENT_EVAL_CONTAINER=1` binds to all container interfaces. Keep host publishing on loopback. Leave this variable unset outside containers.
 
-Use `Host: 127.0.0.1:PORT` with the printed port. If present, `Origin` must be `http://127.0.0.1:PORT`. POST requires `Content-Type: application/json` and a positive `Content-Length` up to 2 MiB. The workbench never calls a model or judge. Use `record` before sending traces here.
+Use `Host: 127.0.0.1:PORT` with the printed port. If present, `Origin` must be `http://127.0.0.1:PORT`. POST requires `Content-Type: application/json` and a positive `Content-Length` up to 2 MiB. Plain `serve` makes no model or judge requests. Only [Playground](playground.md) can send a prompt when explicitly enabled. It requires a matching `Origin`, a session header and confirmation, with a smaller body limit of 96 KiB.
 
-本地 HTTP 接口用于回放与历史管理，无鉴权。默认历史为明文 SQLite，`--db :memory:` 退出后清空。不要公开监听端口。工作台无需模型密钥，也不发起推理请求。
+本地 HTTP 接口用于回放与历史管理，无鉴权。默认历史为明文 SQLite，`--db :memory:` 退出后清空。不要公开监听端口。回放无需密钥。`serve --playground` 在宿主机上启用单条请求，限同源、带会话头并明确确认，正文最多 96 KiB。
 
 With the server above running, preview the built-in team input in a second terminal. The six pass counts are `[2, 3, 2, 2, 3, 3]`. The preview saves no history.
 
@@ -132,17 +135,20 @@ PY
 
 | Method and path | Request or result |
 | --- | --- |
+| `GET /api/library/regression`, `GET /api/library/creative` | [Bundled JSON](../examples/datasets/README.md) with 12 automatically graded developer tasks or 6 prompts for human review. 开发题含答案，创意题附人工评审要点。 |
+| `GET /api/playground` | Returns `enabled`, `model`, `protocol`, `host` and, when enabled, an `X-Playground-Session` response header. 读取配置状态不会试连模型。 |
+| `POST /api/playground` | Return the session header and send `{"prompt":"2 + 3","confirm":true}`. Returns `text` and `usage`. [Limits and parameters](playground.md). 密钥及目标地址仅在启动时配置，不写入任务历史。 |
 | `GET /input.json` | Startup snapshot, available only with `serve FILE`. |
 | `GET /models` | Model workbench. Append `?lang=en` for English. 基模页只在本地重评，不写入历史。 |
 | `GET /api/model/catalog`, `GET /api/model/demo`, `GET /api/model/language-demo` | Return pinned public sources, local Qwen runs or raw reference-token scores. No download from upstream. |
 | `POST /api/model/attach` | Bind a `dataset` object or array, `protocol` (`offline` or `choice-likelihood`) and `runs` (each with `name` and `predictions`). Returns raw runs for preview. 仅合并本地数据，不调用模型。 |
 | `POST /api/model/preview`, `POST /api/model/ppl` | Send one raw model file or an array to preview, or one likelihood file to ppl. Append `?lang=en` for English. 预览上限为 5,000 条预测和 8 MiB 展开后的题目，另有 2 MiB 请求限制。 |
-| `GET /NAME.json` | A built-in example such as `/team.json`. Use `/handoff.json?lang=en` for English. |
+| `GET /NAME.json` | A built-in example such as `/team.json`. `/single.json` selects its `single` variant. `/tools.json` selects the five single-agent tool tasks from `/demo.json` on both sides. These two views are workbench shortcuts. Use `/handoff.json?lang=en` for English. |
 | `POST /api/evaluate` | Send the dataset directly for a `report` preview. |
 | `POST /api/preview` | Send a replay input for scoring or a full report for read-only review. Both return an experiment. Only a saved report sets `X-Agent-Eval-View: report`. No history writes. Append `?lang=en` for English. |
 | `POST /api/experiment` | Send the dataset directly for an `experiment` preview. Append `?lang=en` for English. |
 | `POST /api/compare` | Send `baseline` and `candidate` arrays with matching IDs. Rows contain exactly `id`, `status` and boolean `complete`. Compares verdicts without checking original inputs. |
-| `POST /api/datasets` | Send `name` and `data` (the dataset). Returns a new revision and numeric `id`. |
+| `POST /api/datasets` | Send `name` and `data` (the complete agent input). Optional `case_ids` keeps a nonempty selection of unique IDs across all variants. Returns a new revision and numeric `id`. 保存后原版本不变。 |
 | `GET /api/datasets` | List revisions. Append `/{id}` for a snapshot or `/{id}/input` for replayable input. |
 | `POST /api/tasks` | Send `{"name":"Replay","dataset_id":1,"lang":"en"}` using the saved revision ID. Language defaults to `zh`. |
 | `GET /api/tasks` | List tasks. Poll `/api/tasks/{id}` for status and errors. Fetch `/api/tasks/{id}/result` after `completed`. |
@@ -157,12 +163,13 @@ Previews do not write history. A `completed` task can still fail its gate. Check
 
 - **400** Check for an empty request body, invalid JSON, positive integer IDs and names of 1–128 characters after trimming.
 - **403 / 404** Check the exact path, host and origin. Missing records and unavailable results return `404`.
-- **413** Check body length. Saved inputs must also fit 2 MiB as compact UTF-8 JSON. Use `score` or `compare` for larger files.
+- **413** Check body length (96 KiB for Playground, 2 MiB elsewhere). Saved inputs must also fit 2 MiB as compact UTF-8 JSON. Use `score` or `compare` for larger files.
 - **415** Set the request content type to `application/json`.
+- **429 / 502** Playground is busy or could not return the model response. Check usage before retrying. 在线调试超时仍可能收费。
 
 ### Compare saved runs
 
-In **History → Compare runs** select one variant from each of two completed tasks. For a local API client, use `GET /api/tasks` to find their IDs and `GET /api/tasks/{id}/variants` for the exact names. For example, if task 2 contains `single` and task 3 contains `parallel`, send this JSON to `POST /api/compare-tasks?lang=en`.
+In **Run history → Compare runs** select one variant from each of two completed tasks. For a local API client, use `GET /api/tasks` to find their IDs and `GET /api/tasks/{id}/variants` for the exact names. For example, if task 2 contains `single` and task 3 contains `parallel`, send this JSON to `POST /api/compare-tasks?lang=en`.
 
 ```json
 {

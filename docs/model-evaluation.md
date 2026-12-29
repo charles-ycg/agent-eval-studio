@@ -8,9 +8,9 @@
 
 | Question · 要回答的问题 | Protocol · 评测方法 | Evidence · 证据 |
 | --- | --- | --- |
-| Can the model return a usable answer? 能按要求答对吗？ | [Generated text · 生成答题](#generated-answers) | Exact reply, grade, error and usage · 原始答复、判定、错误和用量 |
-| Which option does the model prefer? 更倾向哪个选项？ | [Label likelihood · 选项似然](#choice-likelihood) | Log probability of each label given a raw prefix · 每个字母续写的条件对数概率 |
-| How well does it predict reference text? 能否预测原文？ | [Token loss · 原文损失](#perplexity) | Teacher-forced log probabilities, grouped loss and perplexity · 逐词元概率、分组损失与困惑度 |
+| Did the model answer correctly? 模型按要求答对了吗？ | [Generated answers · 实际回答](#generated-answers) | Compare the reply with the answer key and required format. 对照参考答案检查内容和格式。 |
+| Which option does the model prefer? 模型更倾向选哪个答案？ | [Option scores · 选项得分](#choice-likelihood) | Compare scores for A, B, etc. A tie for first leaves the question unscored. 看 A、B 等选项谁得分最高，最高分并列时记为未判定。 |
+| How predictable is the text? 模型有多擅长预测下文？ | [Next token · 预测下文](#perplexity) | Check how likely the model thinks the next part of the original text is. 只给模型看前文，检查它给原文中下一个字词的概率有多高。 |
 
 ## Replay offline · 离线体验
 
@@ -40,13 +40,36 @@ The [recordings](../agent_eval/model_demo.json) used MLX LM 0.32.2, a local serv
 
 示例使用 MLX LM 0.32.2，服务端关闭思考模式，温度 0，最多生成 256 个词元，单并发、不重试。复跑时沿用记录中的系统提示词和权重摘要。模型名称相同也可能使用不同的量化版本。
 
+## One request
+
+**用一题测试 API。** 在源码根目录打开交互式终端，先核对[服务商、完整接口地址和模型 ID](providers.md#choose-an-endpoint--选择完整接口)。以下示例把内置题 `m01` 发给 OpenAI，最多一次请求，可能计费。看到 `API key (hidden)` 后再粘贴该服务的密钥，按回车。无需加 `Bearer`，请勿将密钥写进命令或 URL。
+
+**Test your API with one question.** From the source root in an interactive terminal, check the [provider, complete URL and model ID](providers.md#choose-an-endpoint--选择完整接口). This example sends the bundled `m01` prompt to OpenAI at most once. Charges may apply. At `API key (hidden)`, paste the provider's raw key without `Bearer` and press Enter. Keep keys out of commands and URLs.
+
+```sh
+mkdir -p runs
+EVAL_MODEL_URL=https://api.openai.com/v1/chat/completions \
+EVAL_MODEL_NAME=gpt-5.4-mini EVAL_MODEL_PROTOCOL=openai \
+python3 -m agent_eval model run studio-mini --ask-key --limit 1 --max-requests 1 --output runs/first.json &&
+python3 -m agent_eval model score runs/first.json --summary
+```
+
+`model score` 只在本地重评。收到完整回复且答案为 `29` 时，结果是 **1/1**。答错或格式不符也说明已经收到回复。若采集返回 1，单独运行最后一条命令并去掉 `--summary` 查看错误码。重试前先核对用量，另选新文件名。
+
+`model score` replays the file offline. A complete answer of `29` scores **1/1**. A wrong or misformatted answer still confirms a reply. If capture exits 1, run the last command alone without `--summary` to inspect the error code. Check usage and choose a fresh filename before retrying.
+
+- `--ask-key` 只询问一次，忽略已有的 `EVAL_MODEL_KEY`。密钥不回显、不写入运行文件。无法隐藏输入时直接退出。自动化时去掉此选项，通过密钥管理工具注入 `EVAL_MODEL_KEY`。Studio 不自动读取 `.env`。
+  The prompt overrides `EVAL_MODEL_KEY` for this run only. It never echoes or saves the key and stops if hidden input is unavailable. For automation, omit `--ask-key` and inject `EVAL_MODEL_KEY` through a secret manager. Studio does not load `.env`.
+- `--limit 1` 取第一题，按所选题目计算 `dataset_sha256`。只加 `--max-requests 1` 会拦截整套 12 题，无法自动抽样。
+  `--limit 1` selects the first question and fingerprints that subset. On its own, `--max-requests 1` rejects the 12-question plan. It never samples questions.
+
 ## Generated answers
 
 ### Start with your data · 自定义题集
 
-In **Models → Datasets & scoring → Score local files**, choose a dataset and one or more prediction files. Select the grading protocol, then **Score files**. File names without extensions become run names in the export. To replay a previous export, use **Import JSON** with the raw runs.
+Open **More tools → Models → Datasets & scoring**. Under **Score local files**, choose **Generated answers**, a dataset and one or more answer files. Click **Score files**. File names without extensions become run names in the export. To replay a previous export, use **Import JSON** with the raw runs.
 
-打开**基模评测 → 数据集与接入 → 离线评分**，选择一份题集和一份或多份回答，指定评分方式，点击**开始评分**。回答文件名会作为运行名称写入导出文件。已导出的原始运行文件可直接用**导入 JSON** 重评。
+打开「更多工具 → 基模评测 → 数据集与接入」。在「离线评分」下选择「实际回答」，选一份题集和一份或多份回答文件，点击「开始评分」。导出时，每组结果用回答文件的名字命名，去掉扩展名。如果已有完整的原始记录，直接点「导入 JSON」重评。
 
 A complete offline example. The dataset may also be a JSON array or a versioned object with `name`, `version`, `split` and `items`. Each ID must be unique. Pass existing answers in any order. An incomplete trial needs an explicit error code.
 
@@ -107,19 +130,21 @@ python3 -m agent_eval model score runs/saved.json runs/local.json --summary
 
 `model run` 提取最终回答，去掉开头的思考标签及其内容，空白终答记为采集错误，覆盖率会降低。离线导入的 `text` 视为已提取的最终回答，空白文本计入格式无效，仍计入覆盖率。没有拿到回答时请传 `error`。
 
-## Choice likelihood
+<a name="choice-likelihood"></a>
 
-Replay [two recorded questions](../examples/smollm2-options.json) from pretrained SmolLM2-135M offline. On `m02`, C and D tie for first. The run scores one correct answer out of two with 50% coverage. Picking C by position would hide the tie.
+## Which option does the model prefer? · 模型更倾向选哪个答案？
 
-离线复核两道真实记录。预训练模型 SmolLM2-135M 在 `m02` 上给 C 和 D 相同的最高分，平台记为未判定。另一题答对，因此全量正确率和覆盖率都是 50%。
+Open **Models → Import JSON** and select [two recorded questions](../examples/smollm2-options.json). On `m02`, SmolLM2-135M gives C and D the same top score, so the result is **Unscored**. It gets the other question right. Accuracy and coverage are both 50%.
+
+在「基模评测」点「导入 JSON」，选[这两道题的实测记录](../examples/smollm2-options.json)。打开 `m02`，你会看到 SmolLM2-135M 给 C 和 D 的分数并列第一，这题记为「未判定」。另一题答对了。这组的正确率和覆盖率都是 50%。
 
 ```sh
 python3 -m agent_eval model score examples/smollm2-options.json --summary
 ```
 
-Use this protocol for **multiple choice only**. Give a causal model the question, options in order and a final `Answer:` line, without demonstrations, system instructions or chat templates. Score each space-prefixed label (` A`, ` B`, …) over the full vocabulary. For a label spanning several tokens, add their conditional log probabilities. The highest sum wins. An exact tie is unscored. The rules differ from [few-shot MMLU](https://github.com/hendrycks/test/blob/master/evaluate.py) and from grading generated text.
+For separate question and score files, use **Datasets & scoring → Option scores**. This method, called **choice likelihood**, only works with multiple-choice questions. Send the question, options and a final `Answer:` line without examples, system instructions or a chat template. Record the log probability of each space-prefixed letter (` A`, ` B`, …) over the full vocabulary. If a label spans several tokens, add their conditional log probabilities. The highest sum wins. Keep these results separate from [few-shot MMLU](https://github.com/hendrycks/test/blob/master/evaluate.py) and generated answers.
 
-只用选择题。给因果语言模型输入题干、选项和末行 `Answer:`，不套对话模板，不加示例。分别计算带前导空格的字母标签的条件对数概率，多词元标签逐项相加。唯一最高分即所选字母，并列记作未判定。选项顺序和提示词都可能影响结果。平台禁止在同一张表混比生成结果与选项似然。
+如果题集和得分放在不同文件里，在「数据集与接入」里把评分方式选为「选项得分」。这种方法叫**选项似然**，只适用于选择题。把题干、选项和最后一行 `Answer:` 给模型，不加示例、系统指令或对话模板。分别记录模型接下来写出 ` A`、` B` 等字母的对数概率，保留字母前的空格。若一个选项字母连同空格被拆成多个片段（token），就把各片段的条件对数概率相加。分数越高，模型越倾向选它。提示词和选项顺序会影响得分，请与「实际回答」分开比较。
 
 ```sh
 python3 -m agent_eval model prepare custom --source runs/items.jsonl --category logic --output runs/logic.json
@@ -129,9 +154,9 @@ python3 -m agent_eval model attach runs/logic.json runs/labels.jsonl --name exam
 python3 -m agent_eval model score runs/labels.json --summary
 ```
 
-The two numbers above are a worked example. For actual inference on Apple Silicon, use [MLX LM](models.md) and a trusted local model directory. [This adapter](../examples/mlx_options.py) checks the tokenization boundary and refuses to truncate. Other runtimes can produce the same `option_logprobs` array in A–Z order.
+In this example, B wins because `-0.6` is higher than `-2.4`. For actual inference on Apple Silicon, use [MLX LM](models.md) and a trusted local model directory. [This adapter](../examples/mlx_options.py) checks the tokenization boundary and refuses to truncate. Other runtimes can produce the same `option_logprobs` array in A–Z order.
 
-以上两个数仅用于演算。以下命令需要已有权重和已安装 MLX LM 的环境。采集器检查前缀分词边界，不静默截断。其他推理框架也可按字母顺序导入自然对数概率。
+示例里 A 得 `-2.4` 分，B 得 `-0.6` 分，B 分数更高，所以选 B。这两个数只用来演示怎么算。以下命令需要本机模型和 MLX LM。采集时会检查分词边界，输入过长会报错。使用其他推理框架时，也可按字母顺序填写自然对数概率。
 
 ```sh
 python3 -m agent_eval model prepare studio-mini --category logic --output runs/mini-logic.json
@@ -139,11 +164,17 @@ python3 -m examples.mlx_options --model "$MODEL_DIR" --dataset runs/mini-logic.j
 python3 -m agent_eval model score runs/options.json --summary
 ```
 
-## Perplexity
+<a name="perplexity"></a>
 
-For a pretrained causal model, use **reference tokens**. Supply a [corpus](../examples/language_sample.json) and run the [optional local collector](../examples/mlx_likelihood.py), or import a compatible [recording](../agent_eval/language_demo.json). The built-in sample uses four original short passages. It tests the calculation and cannot measure general language ability.
+## Predicting the next token · 模型有多擅长预测下文？
 
-评测预训练模型时，按原文前缀预测下一个真实词元。四段原创短文用于核验计算，不能代表模型整体水平。普通对话输出或模型自己生成的词元分数无法替代原文的概率。
+Open **Models → Next token** to replay [four short passages](../examples/language_sample.json). After “The bicycle bell was hard to”, how likely did the model think “hear” was? The scorer checks the probability of each piece of the original text (a token), given everything before it. A word can span several tokens. Higher probabilities mean lower average loss and lower perplexity (PPL). Compare only runs with the same text, tokenizer and context rules.
+
+打开「基模评测 → 预测下文」，可以重放[四段短文](../examples/language_sample.json)的评分。比如读到「门口有两把」时，模型觉得下一个字是「伞」的可能性有多大？实际计算时，模型把原文切成一小段一小段（token），一个字也可能被拆成几段。每次只给模型看前文，检查它给下一个真实片段多大概率。整体上，概率越高，平均损失和困惑度（PPL）就越低。只比较原文、分词方式和上下文规则都相同的结果。
+
+Use the [local collector](../examples/mlx_likelihood.py) or import a [recording](../agent_eval/language_demo.json) with **Import JSON** inside the dialog. Scores for the model’s own replies cannot replace scores for the original text. The four passages demonstrate the calculation only.
+
+可以用[本机采集脚本](../examples/mlx_likelihood.py)生成数据，也可以在「预测下文」窗口点「导入 JSON」载入[已有记录](../agent_eval/language_demo.json)。这里需要模型给原文的分数，只保存聊天回答或模型给自己回答的分数都不够。四段短文只用来演示算法，不能代表模型整体水平。
 
 `model ppl` replays [SmolLM2-135M](https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2). Across **111 scored tokens** the mean loss is **3.0396 nats** and perplexity is **20.8973**. To collect fresh scores, set `MODEL_DIR` to the local model directory. The [eight file digests](../examples/smollm2.sha256) identify the build used here.
 

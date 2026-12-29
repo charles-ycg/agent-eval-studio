@@ -86,7 +86,7 @@ node --test tests/workbench.test.cjs tests/replay.test.cjs
 python3 -B -m agent_eval serve --db :memory: --lang en
 ```
 
-Open [Single vs. team](http://127.0.0.1:8765/?example=team&lang=en) or choose one of [seven examples](docs/demo.md) under **Examples**. Try keyboard and pointer input in both languages. Switching languages reloads the page. Save edits first. Temporary history disappears on exit.
+Open [Evaluations](http://127.0.0.1:8765/?view=evaluations&lang=en) or select a [built-in replay](docs/workbench.md) under **Examples**. Try keyboard and pointer input in both languages. Switching languages reloads the page. Save edits first. Temporary history disappears on exit.
 
 | Action / 操作 | Expected result / 预期结果 |
 | --- | --- |
@@ -96,7 +96,7 @@ Open [Single vs. team](http://127.0.0.1:8765/?example=team&lang=en) or choose on
 | **Swarm replay** → `SWARM-07` → `SWARM-08` → **⇄** | `SW-06` changes from fixed to regressed. The original export stays unchanged / 互换后修复变退化，原报告不变 |
 | **Routing regression** → `ORDER-03` → `ORDER-04` → **Matrix** | Four fixes and three refund regressions / 4 题修复，3 题退款用例退化 |
 
-前端测试需要 Node.js 24+。工作台启动后可从「打开示例」选择 7 组内置实验。请用键盘和鼠标分别复测改动，中英文切换前先保存，内存数据库退出后清空。
+前端测试需要 Node.js 24+。工作台启动后可从[评测中心](http://127.0.0.1:8765/?view=evaluations)选择评测对象，或在「打开示例」中选择[内置实验](docs/workbench.md)。请用键盘和鼠标分别复测改动，中英文切换前先保存，内存数据库退出后清空。
 
 ## Full verification · 完整验收
 

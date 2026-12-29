@@ -46,7 +46,7 @@ python3 -B -m agent_eval serve runs/team-api.json --lang en
 
 Expect three configuration rows and three cases per row for `--limit 3`. In **Reference** choose `single` and in **Current** choose `parallel`. Select `DATA-1` and **Compare traces**. North converted 18/100 and South 12/50. Only South reached 20%, so the correct answer is C. A means both, B first only and D neither. Passing requires exactly one `answer`, from `Editor`, with the correct letter.
 
-将命令中的 `en` 改为 `zh`。运行三题时，摘要有三行配置，每行分母为 3。在工作台中把“对照组”设为 `single`，“当前组”设为 `parallel`，选中 `DATA-1` 后点击“双轨对照”。北区转化率为 18%，南区为 24%，仅第二条达到 20%，正确答案是 C。A 表示两条都对，B 仅第一条对，D 都错。只有编辑给出唯一且正确的答案才通过。
+将命令中的 `en` 改为 `zh`。运行三题时，摘要有三行配置，每行分母为 3。在工作台中把“对照组”设为 `single`，“当前组”设为 `parallel`，选中 `DATA-1` 后点击“对比步骤”。北区转化率为 18%，南区为 24%，仅第二条达到 20%，正确答案是 C。A 表示两条都对，B 仅第一条对，D 都错。只有编辑给出唯一且正确的答案才通过。
 
 ## Read one trace · 核对一条轨迹
 

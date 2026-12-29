@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="606" viewBox="0 0 1080 606" role="img" aria-labelledby="title desc">
+  <title id="title">Inputs, scoring and review paths</title>
+  <desc id="desc">Model answers and agent traces feed the shared Python scorer. Complete scored trace reports can be reviewed and compared using their existing verdicts.</desc>
+  <rect width="1080" height="606" rx="20" fill="#EFF5FC"/>
+  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <g transform="translate(194 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="23" fill="#132B43" font-weight="650">Model runs</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">Answers or option scores</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">model_experiment</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="23" fill="#132B43" font-weight="650">Model report</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">Accuracy, coverage, reliability</text>
+    </g>
+    <g transform="translate(540 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="23" fill="#132B43" font-weight="650">Agent traces</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">Solo, team or redacted tasks</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">events / adapters</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="23" fill="#132B43" font-weight="650">Trace report</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">Evidence, roles, final state</text>
+    </g>
+    <g transform="translate(886 0)">
+      <rect x="-161" y="24" width="322" height="115" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="60" font-size="23" fill="#132B43" font-weight="650">Scored trace reports</text>
+    <text x="0" y="91" font-size="20" fill="#3F5770" font-weight="500">Checks, events and verdicts</text>
+    <text x="0" y="120" font-size="19" fill="#116559" font-weight="550" font-family="ui-monospace, Menlo, Consolas, monospace">score / compare</text>
+      <path d="M0 139v37m-7-8 7 8 7-8M0 401v37m-7-8 7 8 7-8" fill="none" stroke="#49789C" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="-161" y="444" width="322" height="94" rx="12" fill="white" stroke="#C5D7E8"/>
+    <text x="0" y="483" font-size="23" fill="#132B43" font-weight="650">Paired analysis</text>
+    <text x="0" y="515" font-size="20" fill="#3F5770" font-weight="500">Fixes, regressions, usage</text>
+    </g>
+    <rect x="33" y="182" width="668" height="219" rx="12" fill="#102A44"/>
+    <text x="367" y="224" font-size="26" fill="#FFFFFF" font-weight="680">Shared scoring engine</text>
+    <path d="M222 285h41m-8-8 8 8-8 8m159-8h41m-8-8 8 8-8 8" fill="none" stroke="#6DADC5" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="137" y="278" font-size="22" fill="#8BE5D1" font-weight="630">Normalize</text>
+    <text x="137" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">prepare</text>
+    <text x="339" y="278" font-size="22" fill="#8BE5D1" font-weight="630">Match cases</text>
+    <text x="339" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">align</text>
+    <text x="571" y="278" font-size="22" fill="#8BE5D1" font-weight="630">Apply checks</text>
+    <text x="571" y="311" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">score_validated</text>
+    <path d="M59 337H675" stroke="#44637D" stroke-width="1.5"/>
+    <text x="367" y="375" font-size="20" fill="#D5E8FA" font-weight="500">Check verdicts and evidence feed the original candidate gate</text>
+    <rect x="725" y="182" width="322" height="219" rx="12" fill="#0D544F"/>
+    <text x="886" y="224" font-size="24" fill="#FFFFFF" font-weight="680">Review or compare</text>
+    <text x="886" y="260" font-size="20" fill="#BCF4E7" font-weight="500">Check a full report</text>
+    <text x="886" y="286" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">review_report</text>
+    <text x="886" y="322" font-size="20" fill="#BCF4E7" font-weight="500">Compare two reports</text>
+    <text x="886" y="348" font-size="19" fill="#FFFFFF" font-weight="500" font-family="ui-monospace, Menlo, Consolas, monospace">compare_reports</text>
+    <text x="886" y="382" font-size="19" fill="#DEFAF7" font-weight="500">Reuse existing verdicts</text>
+    <path d="M540 422h278q12 0 12 12v4m-7-7 7 7 7-7" fill="none" stroke="#49789C" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="270" y="580" font-size="20" fill="#365977" font-weight="570">Saved trace inputs and runs  ·  SQLite</text>
+    <text x="811" y="580" font-size="20" fill="#365977" font-weight="570">Review and automation  ·  UI / CLI / CI</text>
+  </g>
+</svg>

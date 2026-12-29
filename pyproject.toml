@@ -3,17 +3,18 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-eval-studio"
-version = "0.5.0"
+name = "agent-eval-workbench"
+version = "0.6.0"
 description = "Evaluate models, agents and multi-agent teams. Trace regressions to answers, handoffs and tool calls."
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 keywords = ["multi-agent", "evaluation", "llm-evaluation", "regression-testing", "tracing"]
-readme = "README.md"
+readme = "PYPI.md"
 dependencies = []
 
 [project.urls]
+Homepage = "https://github.com/charles-ycg/agent-eval-studio"
 Repository = "https://github.com/charles-ycg/agent-eval-studio"
 Documentation = "https://github.com/charles-ycg/agent-eval-studio/blob/main/README.en.md"
 Issues = "https://github.com/charles-ycg/agent-eval-studio/issues"
@@ -28,7 +29,11 @@ include-package-data = false
 packages = ["agent_eval", "agent_eval.adapters"]
 
 [tool.setuptools.package-data]
-agent_eval = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg", "demo.json", "swarm.json", "order.json", "team.json", "model_demo.json", "language_demo.json"]
+agent_eval = [
+    "ui/*.html", "ui/*.css", "ui/*.js", "ui/*.svg",
+    "demo.json", "swarm.json", "order.json", "team.json", "model_demo.json", "language_demo.json",
+    "datasets/cli-regression.json", "datasets/creative-prompts.json",
+]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]

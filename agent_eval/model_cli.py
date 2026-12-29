@@ -1,8 +1,10 @@
 """Direct model benchmarks. Only run calls a model, only prepare --download fetches data."""
 
+import getpass
 import json
 import os
 import sys
+import warnings
 from contextlib import nullcontext, suppress
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -12,6 +14,7 @@ from .likelihood import perplexity
 from .model_capture import capture_model
 from .model_data import load_dataset, load_demo, read_json, select_items
 from .model_eval import from_predictions, model_experiment, model_report
+from .models import _model_url
 from .public_benchmarks import catalog, load_public
 from .summary import _table
 
@@ -43,6 +46,8 @@ def add_parser(modes):
 
     run = command("run", "Send each question to EVAL_MODEL_URL. Hosted requests may incur charges.")
     run.add_argument("dataset", help="Prepared JSON or studio-mini")
+    run.add_argument("--ask-key", action="store_true", help="Prompt once in a terminal instead of using EVAL_MODEL_KEY")
+    run.add_argument("--limit", type=int, help="Use the first N questions before checking --max-requests")
     run.add_argument("--name", help="Unique run label, defaults to EVAL_MODEL_NAME")
     run.add_argument("--version", default="", help="Model version or weights digest")
     run.add_argument("--system", help="Optional shared instruction, saved with the answers")
@@ -96,17 +101,39 @@ def _prepare(args):
     return select_items(data, limit=args.limit, offset=args.offset, seed=args.seed, category=args.category)
 
 
+def _ask_key():
+    if sys.stdin is None or not sys.stdin.isatty():
+        raise InputError("--ask-key requires an interactive terminal. For automation, inject EVAL_MODEL_KEY.")
+    try:
+        with warnings.catch_warnings():
+            # Abort before getpass falls back to reading visible input.
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            key = getpass.getpass("API key (hidden): ")
+    except (getpass.GetPassWarning, EOFError, KeyboardInterrupt, OSError):
+        raise InputError("Could not read the API key securely. No requests sent.") from None
+    if not key.strip():
+        raise InputError("An API key is required with --ask-key.")
+    return key
+
+
 def _run(args, dataset):
     url, model = os.getenv("EVAL_MODEL_URL"), os.getenv("EVAL_MODEL_NAME")
     if not url or not model:
         raise InputError("Set EVAL_MODEL_URL and EVAL_MODEL_NAME for model run.")
+    if args.limit is not None:
+        dataset = select_items(dataset, limit=args.limit)
     requests = len(dataset["items"]) * args.repeats * (1 + args.retries)
     if args.max_requests is not None and (args.max_requests < 1 or requests > args.max_requests):
         raise InputError(f"Plan needs up to {requests} requests. Reduce the sample, repeats or retries.")
-    return capture_model(dataset, endpoint=url, model=model, api_key=os.getenv("EVAL_MODEL_KEY") or None,
-                         protocol=os.getenv("EVAL_MODEL_PROTOCOL") or "openai", name=args.name, version=args.version,
-                         system=args.system, max_tokens=args.max_tokens, timeout=args.timeout, workers=args.workers,
-                         temperature=args.temperature, top_p=args.top_p, repeats=args.repeats, retries=args.retries,
+    options = dict(endpoint=url, model=model, protocol=os.getenv("EVAL_MODEL_PROTOCOL") or "openai",
+                   max_tokens=args.max_tokens, timeout=args.timeout, temperature=args.temperature, top_p=args.top_p)
+    if args.ask_key:
+        _model_url(**options, api_key=None)
+        key = _ask_key()
+    else:
+        key = os.getenv("EVAL_MODEL_KEY") or None
+    return capture_model(dataset, **options, api_key=key, name=args.name, version=args.version,
+                         system=args.system, workers=args.workers, repeats=args.repeats, retries=args.retries,
                          input_price=args.input_price, output_price=args.output_price)
 
 

@@ -7,17 +7,26 @@
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/models.css">
+  <link rel="stylesheet" href="/shell.css">
+  <script src="/shell.js" defer></script>
   <script src="/models.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="wrap bar">
-    <div class="logo"><img src="/logo.svg" alt="" width="28" height="28">Agent Eval Studio</div>
+  <div id="sidebar">
+    <div class="logo"><img src="/logo.svg" alt="" width="27" height="27">Agent Eval Studio</div>
     <nav aria-label="工作台" data-en-aria-label="Workbench">
-      <a href="/" data-en-href="/?lang=en" data-en="Experiments">实验对比</a>
-      <a href="/models" data-en-href="/models?lang=en" aria-current="page" data-en="Models">基模评测</a>
+      <a href="/" id="reportLink">对比实验</a>
+      <a href="/models" id="modelsLink">基模评测</a>
     </nav>
-    <span class="local" data-en="Local replay">本地回放</span>
+    <span class="local" data-en="Local workspace">本地工作区</span>
+  </div>
+  <button type="button" id="shade" aria-label="收起导航" data-en-aria-label="Close navigation" hidden></button>
+  <div class="wrap bar">
+    <button type="button" id="menu" aria-expanded="false" aria-controls="sidebar" aria-label="打开导航" data-en-aria-label="Open navigation">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <div id="crumb"></div>
     <a id="language" href="/models?lang=en" data-en-href="/models" aria-label="切换到英语" data-en-aria-label="Switch to Chinese" data-en="中文">EN</a>
     <button id="connect" data-en="Datasets &amp; scoring">数据集与接入</button>
     <button id="upload" class="primary" aria-describedby="fileHint" title="可多选同题集的原始运行文件" data-en-title="Choose one or more raw runs of the same dataset" data-en="Import JSON">导入 JSON</button>
@@ -46,7 +55,7 @@
           <button data-panel="categories" aria-pressed="false" data-en="Categories">分类表现</button>
           <button data-panel="resources" aria-pressed="false" data-en="Usage">资源用量</button>
           <button data-panel="setup" aria-pressed="false" data-en="Details">配置与来源</button>
-          <button id="openPpl" aria-haspopup="dialog" data-en="Perplexity">困惑度</button>
+          <button id="openPpl" aria-haspopup="dialog" data-en="Next token">预测下文</button>
         </div>
         <div id="legend"></div>
       </div>
@@ -81,16 +90,20 @@
       </div>
     </section>
   </div>
-  <p id="fileHint" data-en="Import raw runs of the same dataset and scoring method (2 MiB total). Replaying generated answers or choice log probabilities stays local and needs no API key. Scores are unofficial.">可同时导入同一题集、同一评分方式的多份原始运行文件（合计 2 MiB 以内）。生成回答和选项对数概率均可在本地重评，无需密钥，不调用模型。结果不代表官方榜单成绩。</p>
+  <p id="fileHint" data-en="Import runs that use the same questions and scoring method (2 MiB total). Review saved answers or option scores locally, without an API key or model call. Results are unofficial.">可一起导入题集和评分方式相同的多份原始记录（合计不超过 2 MiB）。已有回答或选项得分都能在本地重评，无需密钥，不调用模型。结果不代表官方榜单成绩。</p>
 </main>
 <dialog id="ppl" aria-labelledby="pplTitle">
   <form method="dialog" class="section-title">
-    <h2 id="pplTitle" data-en="Reference text perplexity">原文困惑度</h2>
+    <h2 id="pplTitle" data-en="How well does the model predict the next token?">模型有多擅长预测下文？</h2>
     <button data-en="Close">关闭</button>
   </form>
-  <p data-en="Import recorded log probabilities of the reference tokens or segment totals. PPL = exp(total NLL / scored tokens). Compare only with the same corpus, tokenizer and context protocol.">导入原文 token 的对数概率或分段损失。PPL = exp(总负对数似然 / 计分 token 数)。仅在语料、分词器和上下文协议相同时比较。</p>
+  <p data-en="After “The bicycle bell was hard to”, how likely was “hear”? Lower perplexity (PPL) means the model found the text more predictable. Compare runs with the same text, tokenizer and context rules.">比如读到「门口有两把」时，模型觉得下一个字是「伞」的可能性有多大？用同样的原文、分词方式和上下文规则测试时，困惑度（PPL）越低越好。</p>
+  <details>
+    <summary data-en="What to import and how scores work">导入什么数据？分数怎么算？</summary>
+    <p data-en="A word can span several tokens. Choose Download input for the JSON format. For each passage, provide each original token’s log probability or the scored token count and total loss (NLL). Average loss = total loss / scored tokens. PPL = exp(average loss).">模型按小片段（token）计分，一个字也可能拆成多个 token。点「下载原始数据」查看 JSON 格式。每段提供原文中每个 token 的对数概率，或提供计分 token 数和总损失（NLL）。平均损失 = 总损失 ÷ 计分 token 数。PPL = exp(平均损失)。</p>
+  </details>
   <div class="tools">
-    <button id="pplImport" class="primary" data-en="Import likelihood JSON">导入似然 JSON</button>
+    <button id="pplImport" class="primary" data-en="Import JSON">导入 JSON</button>
     <input id="pplFile" type="file" accept=".json,application/json" hidden>
     <button id="pplDemo" data-en="Replay demo">重放示例</button>
     <button id="pplRaw" disabled data-en="Download input">下载原始数据</button>
@@ -110,8 +123,8 @@
         <h3 id="attachTitle" data-en="Score local files">离线评分</h3>
         <label><span data-en="Method">评分方式</span>
           <select id="protocol" aria-describedby="predictionHint">
-            <option value="offline" data-en="Generated answers">生成回答</option>
-            <option value="choice-likelihood" data-en="Choice likelihood">选项似然</option>
+            <option value="offline" data-en="Generated answers">实际回答</option>
+            <option value="choice-likelihood" data-en="Option scores">选项得分</option>
           </select>
         </label>
       </div>
@@ -124,7 +137,7 @@
           </span>
           <small id="datasetHint" data-en="JSON with name, version, split and items, or an array of questions or JSONL.">含 name、version、split、items 的 JSON，或题目数组、JSONL。</small>
         </label>
-        <label><span id="predictionsLabel" data-en="Predictions · one file per run">回答文件 · 每组一份，可多选</span>
+        <label><span id="predictionsLabel" data-en="Answers or scores · one file per run">回答或得分 · 每组一份，可多选</span>
           <span class="pick-file">
             <span aria-hidden="true" data-en="Choose files">选择文件</span>
             <span aria-hidden="true" id="predictionSelection"></span>
@@ -133,7 +146,7 @@
           <small id="predictionHint"></small>
         </label>
       </div>
-      <p id="nameHint" data-en="2 MiB total. File names without extensions become run names in the report and exports. The first is the reference.">合计上限 2 MiB。回答文件名去掉扩展名后作为运行名写入报告和导出文件，首组为基准。</p>
+      <p id="nameHint" data-en="2 MiB total. File names without extensions become run names in the report and exports. The first is the reference.">文件合计不超过 2 MiB。每组结果以文件名命名，去掉扩展名。第一组作为对照。</p>
       <p id="runNames" role="status"></p>
       <div class="tools">
         <div id="sampleFiles">
@@ -156,8 +169,8 @@
   <p data-en="Offline · Use a JSON array with id and text or error for every question.">离线接入可用 JSON 数组，每题提供 id 和 text 或 error。</p>
   <pre>python3 -m agent_eval model attach dataset.json predictions.json --name baseline --output baseline.json</pre>
   <details>
-    <summary data-en="Base models · compare choice log probabilities">预训练模型 · 比较选项对数概率</summary>
-    <p data-en="Use an all-choice dataset. Provide id and option_logprobs per question, in label order (‘ A’, ‘ B’, …) including the leading space. Do not mix these runs with generated replies.">请选择全为选择题的题集。每题提供 id 和 option_logprobs，依次记录标签「 A」「 B」等的条件对数概率，标签前保留一个空格。请与生成回答分开对比。</p>
+    <summary data-en="Which option does the model prefer?">模型更倾向选哪个答案？</summary>
+    <p data-en="For multiple-choice questions, the highest score wins. A tie for first leaves the question unscored. Supply id and option_logprobs for each question. Record the log probability of each letter in order (‘ A’, ‘ B’, …), including the leading space. Compare these scores separately from generated answers.">只用选择题。得分最高的选项就是模型的选择，最高分并列时记为未判定。每题提供 id 和 option_logprobs。按 A、B… 的顺序记录每个字母的对数概率，计算时字母前保留一个空格。请与实际回答分开比较。</p>
     <pre>python3 -m agent_eval model attach dataset.json scores.json --name base --protocol choice-likelihood --output base.json</pre>
   </details>
   <p data-en="For new answers, set EVAL_MODEL_URL, EVAL_MODEL_NAME, EVAL_MODEL_PROTOCOL and optionally EVAL_MODEL_KEY. Each run below sends at most 12 requests and may incur charges.">需要新回答时，设置 EVAL_MODEL_URL、EVAL_MODEL_NAME 和 EVAL_MODEL_PROTOCOL，按需注入 EVAL_MODEL_KEY。下方每组最多发出 12 次请求，可能产生费用。</p>

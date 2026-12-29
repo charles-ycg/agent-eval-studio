@@ -101,7 +101,9 @@ def _analysis(dataset, args):
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse normally echoes invalid values and unknown flags, including accidental secrets.
-        if self.prog.startswith("agent-eval model") or getattr(self, "model_mode", False):
+        if self.prog.startswith("agent-eval serve") or getattr(self, "serve_mode", False):
+            message = "Check agent-eval serve --help. Use environment variables for model settings."
+        elif self.prog.startswith("agent-eval model") or getattr(self, "model_mode", False):
             message = f"Check model options with {self.prog} --help. Use environment variables for credentials."
         super().error(message)
 
@@ -110,13 +112,16 @@ def main(argv=None):
     cli = _Parser(prog="agent-eval", description="Evaluate models and compare agent traces")
     argv = list(sys.argv[1:] if argv is None else argv)
     cli.model_mode = argv[:1] == ["model"]
+    cli.serve_mode = argv[:1] == ["serve"]
     modes = cli.add_subparsers(dest="command", required=True)
     model_cli.add_parser(modes)
-    web = modes.add_parser("serve", help="Open a local evaluation workbench")
+    web = modes.add_parser("serve", allow_abbrev=False, help="Open a local evaluation workbench")
     web.add_argument("file", nargs="?", type=Path, help="Open raw model runs, agent traces or an agent report (up to 2 MiB)")
     web.add_argument("--lang", choices=("zh", "en"), default="zh", help="Language of the workbench link")
     web.add_argument("--port", type=int, default=8765)
     web.add_argument("--db", type=Path, help="Local SQLite history file")
+    web.add_argument("--playground", action="store_true",
+                     help="Allow confirmed prompts to EVAL_MODEL_URL using EVAL_MODEL_NAME. Calls may cost money.")
     capture = modes.add_parser("record", help="Run user turns against EVAL_MODEL_URL and write replay inputs")
     capture.add_argument("file", type=Path, help="JSON array of text scenarios")
     capture.add_argument("--lang", choices=("zh", "en"), default="zh")
@@ -172,7 +177,7 @@ def main(argv=None):
             return 0
         if args.command == "serve":
             from .web import serve
-            serve(args.port, args.db, path=args.file, lang=args.lang)
+            serve(args.port, args.db, path=args.file, lang=args.lang, playground=args.playground)
             return 0
         if args.command == "score" and args.example is not None and args.example not in _SCORE_EXAMPLES:
             if args.example in EXAMPLES:

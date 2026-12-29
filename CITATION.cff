@@ -3,7 +3,7 @@ message: "If you use Agent Eval Studio in your research, please cite the softwar
 title: "Agent Eval Studio"
 type: software
 repository-code: "https://github.com/charles-ycg/agent-eval-studio"
-version: "0.5.0"
+version: "0.6.0"
 authors:
   - name: "Agent Eval Studio contributors"
 license: MIT
