@@ -150,6 +150,7 @@ def main():
             "docs/workbench.md",
             "examples/datasets/README.md",
             "examples/cli_compare.py",
+            "integrations/opentelemetry/saved_review.json",
         ):
             dev.getinfo("agent-eval-studio/" + name)
     files = [archive, source, wheel, bill(wheel, meta)]

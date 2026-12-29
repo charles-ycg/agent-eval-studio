@@ -45,6 +45,11 @@ jobs:
           printf 'HEAD %s refs/heads/check %040d\n' "$(git rev-parse HEAD)" 0 | python scripts/pre-push
       - run: python -m pip install '.[test]' coverage==7.13.4 ruff==0.17.8
       - run: python -m pip install --require-hashes -r docs/requirements-site.txt
+      - name: Include the optional OpenTelemetry recipe in the Python 3.13 test run
+        if: matrix.python == '3.13'
+        run: |
+          python -m pip install opentelemetry-sdk==1.46.2
+          python -c "import opentelemetry.sdk.trace"
       - run: python -m ruff format --check scripts
       - name: Check source, workbench and installed CLI
         run: python scripts/quality.py

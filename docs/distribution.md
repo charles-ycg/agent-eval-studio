@@ -1,6 +1,6 @@
 # Build and verify 0.6.0
 
-Agent Eval Studio now builds the Python distribution `agent-eval-workbench`. The import remains `agent_eval` and the command remains `agent-eval`. Install in a new virtual environment to keep these separate from the unrelated `agent-eval-studio` project on PyPI. Until 0.6.0 is published on PyPI, use the source or a local build. The [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0) has its own checksums and uses the old filenames.
+Agent Eval Studio now builds the Python distribution `agent-eval-workbench`. The import remains `agent_eval` and the command remains `agent-eval`. Install in a new virtual environment to keep these separate from the unrelated `agent-eval-studio` project on PyPI. Download [0.6.0 on GitHub](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0) or build from source. The [v0.5.0 GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.5.0) has its own checksums and uses the old filenames.
 
 [Install locally](start.md) · [Changes](../CHANGELOG.md) · [License](../LICENSE) · [Source credits](../NOTICE) · [Data and recording provenance](provenance.md) · [CI](../.github/workflows/test.yml)
 

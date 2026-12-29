@@ -4,9 +4,9 @@
 
 ## First case · 运行首例
 
-Use the current source for [model evaluation](model-evaluation.md) and the [workbench](workbench.md). This checkout targets `agent-eval-workbench` 0.6.0. Until that version is published on PyPI, run from source or install a [locally built wheel](distribution.md).
+Use the current source for [model evaluation](model-evaluation.md) and the [workbench](workbench.md). The [GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0) includes the source ZIP for examples and a wheel for offline installation. See [builds and checksums](distribution.md).
 
-要试用[基模评测](model-evaluation.md)和[工作台](workbench.md)，直接运行当前源码即可。这版的 Python 包名是 `agent-eval-workbench`，版本为 0.6.0。上架 PyPI 前，请用源码或[自己构建的安装包](distribution.md)。
+要试用[基模评测](model-evaluation.md)和[工作台](workbench.md)，直接运行当前源码即可。这版的 Python 包名是 `agent-eval-workbench`，版本为 0.6.0。去 [GitHub 下载页](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0) 选文件。要跑完整示例就下载源码 ZIP，要离线安装就下载以 `.whl` 结尾的文件。[查看文件说明和校验方法](distribution.md)。
 
 Clone the [repository](https://github.com/charles-ycg/agent-eval-studio) or unpack its source archive. Enter the directory containing `pyproject.toml`. Python 3.10+ is sufficient. On Windows replace `python3` with `py -3`. The tests below work offline.
 

@@ -68,7 +68,11 @@ def replay(path):
                 or name in seen or not isinstance(item["spans"], list)):
             raise ValueError("Invalid synthetic replay variant")
         seen.add(name)
-        result.append({"name": name, "cases": [case(span(row) for row in item["spans"])]})
+        spans = [span(row) for row in item["spans"]]
+        identities = {(s.context.trace_id, s.context.span_id) for s in spans}
+        if len(identities) != len(spans):
+            raise ValueError("Each span in a review needs a unique trace ID and span ID pair")
+        result.append({"name": name, "cases": [case(spans)]})
     return {"variants": result}
 
 
@@ -78,6 +82,10 @@ def main():
     args = parser.parse_args()
     try:
         data = replay(args.saved_review)
+    except ModuleNotFoundError as exc:
+        if (exc.name or "").partition(".")[0] != "opentelemetry":
+            raise
+        parser.error("Install the optional SDK with python -m pip install opentelemetry-sdk==1.46.2")
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(data))

@@ -26,6 +26,7 @@ include benchmarks/performance/measured.json benchmarks/tau2/results.json
 include benchmarks/tool_handoff/cases.json benchmarks/tool_handoff/studio_checks.json
 include benchmarks/tool_handoff/external.json benchmarks/tool_handoff/requirements-*.txt
 include integrations/*/*.py integrations/*/*.md
+include integrations/opentelemetry/saved_review.json
 include integrations/langgraph/parallel/*.py integrations/langgraph/parallel/README.md
 include integrations/autogen/sample.json integrations/autogen/requirements.txt integrations/crewai/sample.json
 include integrations/langgraph/parallel/sample.json integrations/openai_agents/sample.json

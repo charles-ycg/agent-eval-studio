@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +21,18 @@ except ImportError:
 FIXTURE = Path(__file__).resolve().parents[1] / "integrations/opentelemetry/saved_review.json"
 
 
+class TestReplayCommand(unittest.TestCase):
+    def test_offers_install_command_without_optional_sdk(self):
+        result = subprocess.run(
+            [sys.executable, "-BES", "-m", "integrations.opentelemetry.replay", str(FIXTURE)],
+            cwd=FIXTURE.parents[2], capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("pip install opentelemetry-sdk", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+
 @unittest.skipUnless(HAS_OTEL, "optional OpenTelemetry SDK not installed")
 class TestSavedOpenTelemetry(unittest.TestCase):
     def test_saved_variants(self):
@@ -32,6 +46,8 @@ class TestSavedOpenTelemetry(unittest.TestCase):
         self.assertEqual([r["checks"][0]["status"] for r in runs], expected)
         self.assertEqual([r["status"] for r in runs], expected)
         self.assertEqual(runs[1]["lineage"]["failure_evidence"], [1, 3])
+        self.assertEqual(runs[2]["lineage"]["issues"], [{"event": 1, "code": "unpaired_call"}])
+        self.assertEqual(runs[3]["lineage"]["issues"], [{"event": 3, "code": "missing_call_id"}])
         self.assertTrue(all(c["events"][-1]["data"]["text"] == "hold" for c in cases))
         self.assertTrue(all(r["checks"][-1]["status"] == "pass" for r in runs))
         results = [e for e in cases[3]["events"] if e["type"] == "result"]
@@ -55,9 +71,21 @@ class TestSavedOpenTelemetry(unittest.TestCase):
             self.assertNotIn("call_id", results[1]["data"])
             self.assertIn("call_id", results[0]["data"])
 
+    def test_reject_ambiguous_link_target(self):
+        saved = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        spans = saved["variants"][0]["spans"]
+        edit = next(s for s in spans if s["name"] == "edit")
+        edit["span_id"] = edit["links"][0]["span_id"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.json"
+            path.write_text(json.dumps(saved), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unique"):
+                replay(path)
+
     def test_capture_and_replay_share_projection(self):
-        # Synthetic local spans only; do not inherit ambient sampling settings.
-        with patch.dict(os.environ, {"OTEL_TRACES_SAMPLER": "always_on"}):
+        # Local settings can disable tracing or drop the second reader's link.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("OTEL_")}
+        with patch.dict(os.environ, env, clear=True):
             captured = {"variants": [
                 {"name": name, "cases": [case(asyncio.run(capture(name)))]}
                 for name in ("matched", "crossed", "missing", "unresolved")

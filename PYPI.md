@@ -11,12 +11,13 @@ Install in a fresh environment to keep the two projects separate.
 
 ## Try a simulated handoff
 
-Use Python 3.10 or newer. To install this release from PyPI on macOS or Linux,
-run these commands in an empty directory.
+Use Python 3.10 or newer. Download `agent_eval_workbench-0.6.0-py3-none-any.whl` from the
+[GitHub release](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0). On macOS or Linux, run these commands
+in the directory containing the downloaded file.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install agent-eval-workbench==0.6.0
+.venv/bin/python -m pip install --no-index ./agent_eval_workbench-0.6.0-py3-none-any.whl
 .venv/bin/agent-eval score --example handoff --summary --lang en
 .venv/bin/agent-eval serve --db :memory: --lang en
 ```

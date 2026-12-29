@@ -51,11 +51,12 @@ The saved JSON is an object with a `variants` list. Each variant has a `name`
 span has the recipe name, synthetic integer `trace_id` and `span_id`,
 nanosecond `start_time` and `end_time`, status (`UNSET`, `OK`, `ERROR`),
 whitelisted `attributes`, editor `links` (trace ID, span ID and `demo.slot`)
-and `dropped_links`. The same `case(spans)` projector scores both capture and replay.
-Only this recipe's synthetic fields are supported; no raw prompts or arbitrary
-OTLP input are needed.
+and `dropped_links`. Each trace ID and span ID pair must identify a single span
+within that variant. Capture and replay both use `case(spans)` to produce Studio
+events. The example accepts only this synthetic format. Keep raw prompts and
+production traces out of the fixture.
 
-无需重新采集即可回放已保存的合成 span。仅支持本示例字段；用 trace ID 和 span ID 关联，不按列表顺序猜测。
+把两位读者的投票记录打乱顺序，回放结果应该不变。程序用 trace ID 和 span ID 找到每一票，同一组里两条记录共用这对编号会报错。
 
 ## Map your spans
 
@@ -92,6 +93,8 @@ a decision. They cannot establish whether a vote changed the outcome.
 
 ## 中文指南
 
-在源码根目录运行[上方命令](#run-from-the-source-root)。两名读者并发投票，读者 2 先投反对票，读者 1 后投赞成票。四组均得出暂缓发布的结论。正常组通过，串位组的第 1 条投票进入错误的第 3 条接收记录，交接检查失败。少一条 Link 或缺少它指向的 span 时，证据不足，两组均为 `unknown`，同样阻止门禁通过。
+在源码根目录[安装示例需要的 SDK](#run-from-the-source-root)，然后[直接回放保存在文件里的示例](#replay-saved-synthetic-spans)。也可以重新采集一遍，比较两次结果。示例只读约定格式的模拟数据。
+
+两名读者同时投票，读者 2 先投反对票，读者 1 后投赞成票。四组都决定暂缓发布。第一组的票和人一一对应。第二组却把读者 2 的反对票记在读者 1 名下，点开第 1、3 条记录就能看到。后两组分别缺了收票记录或原始投票，系统会显示证据不足（`unknown`）。
 
 接入已有埋点时，每次只传一轮已结束的 span。把发送者写入 `vote` 的 `demo.reader`，把编辑者实际使用的位置写入 Link 的 `demo.slot`。两者须独立记录。用 trace ID 和 span ID 找到来源，检查两票均在合流前完成，按完成时间展示。按自己的任务修改字段白名单和预期结论，已知采集不全时设置 `complete=false`。[事件关联说明](../../docs/lineage.md#中文指南)介绍如何核对原始事件编号。
