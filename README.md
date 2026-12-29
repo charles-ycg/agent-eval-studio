@@ -39,7 +39,7 @@ Studio points to the message where that happened. When we asked DeepEval and Ope
 
 ### Run offline without a key
 
-Use Python 3.10 or later. Once you have the source, the example needs no additional packages or credentials.
+Use Python 3.10 or later. Clone the repository below, or download the [v0.6.0 source ZIP](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0) and run the two Python commands in the extracted folder. This example needs no extra packages or API key.
 
 ```sh
 git clone https://github.com/charles-ycg/agent-eval-studio.git

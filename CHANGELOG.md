@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
-- The next distribution is `agent-eval-workbench` 0.6.0. The Python import `agent_eval` and the `agent-eval` command are unchanged. Use a [fresh environment](docs/start.md) to avoid a name clash with a different project.
+- The distribution is now `agent-eval-workbench` 0.6.0. The Python import `agent_eval` and the `agent-eval` command are unchanged. Use a [fresh environment](docs/start.md) to avoid a name clash with a different project.
 - [Replay LangGraph and CrewAI runs](benchmarks/field/README.md) on 60 original reading questions and 60 code change reviews. Inspect the draft separately from the final answer and check the same records with DeepEval, AgentEvals and OpenEvals.
-
+- [Replay a saved OpenTelemetry example](integrations/opentelemetry/README.md#replay-saved-synthetic-spans) to see a vote reach the wrong reader’s slot. Missing links remain unknown. Thanks to [@todos125m](https://github.com/todos125m) for [#24](https://github.com/charles-ycg/agent-eval-studio/pull/24).
 - Choose [model, agent, multi-agent or production evaluation](docs/architecture.md) from Evaluations. Replay redacted traces offline and inspect a simulated duplicate write. Built-in examples keep their URLs when opened from the evaluation picker.
 - [Compare runs](docs/workbench.md) from the sidebar and save selected cases for the next test. Find model testing, prompt editing and human review under More tools.
 - [Test one API question](docs/model-evaluation.md#one-request) with `model run studio-mini --ask-key --limit 1 --max-requests 1`. [Playground](docs/playground.md) requires explicit opt-in at startup and confirmation per request.
@@ -13,9 +13,9 @@
 - [Evaluate models directly](docs/model-evaluation.md). Replay local Qwen answers, compare model versions on matched questions, and inspect token loss and perplexity in a separate view.
 - Prepare JSON, JSONL and [pinned public datasets](docs/model-benchmarks.md). Fetch only on request. The distribution includes original examples and no third-party benchmark questions.
 
-下一版的 Python 包名为 `agent-eval-workbench`，版本为 0.6.0。命令和代码里的导入方式不变。请用[新建的虚拟环境](docs/start.md)，避免和另一个同名项目互相覆盖。
+在 [GitHub 下载这一版](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0)。Python 包名为 `agent-eval-workbench`，版本为 0.6.0。命令和代码里的导入方式不变。请用[新建的虚拟环境](docs/start.md)，避免和另一个同名项目互相覆盖。
 
-新增[真实智能体实验](benchmarks/field/README.md#中文)。可以分别核对第一个智能体说了什么、第二个交出了什么答案。工作台里可以选出上次没做对的题，留着下次再测。测模型、改提示词、自己打分，都在「更多工具」里。
+新增[真实智能体实验](benchmarks/field/README.md#中文)。可以分别核对第一个智能体说了什么、第二个交出了什么答案。工作台里可以选出上次没做对的题，留着下次再测。测模型、改提示词、自己打分，都在「更多工具」里。还可以[回放保存的投票示例](integrations/opentelemetry/README.md#中文指南)，查看哪一票记到了别人名下。
 
 ## 0.5.0
 

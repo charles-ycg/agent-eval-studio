@@ -39,7 +39,7 @@ Studio 能直接指出传错答案的那一步。让 DeepEval 和 OpenEvals 也�
 
 ### 先在本机试一次
 
-准备 Python 3.10 或更新版本。下载源码后，运行示例不用装其他包，也不用 API 密钥。
+准备 Python 3.10 或更新版本。按下面的命令下载源码，也可以从 [v0.6.0 下载页](https://github.com/charles-ycg/agent-eval-studio/releases/tag/v0.6.0) 取源码 ZIP，解压后在项目目录里只运行最后两行。这个示例不用装其他包，也不用 API 密钥。
 
 ```sh
 git clone https://github.com/charles-ycg/agent-eval-studio.git

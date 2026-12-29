@@ -1,0 +1,271 @@
+{
+  "variants": [
+    {
+      "name": "matched",
+      "spans": [
+        {
+          "name": "edit",
+          "trace_id": 42,
+          "span_id": 3,
+          "start_time": 4,
+          "end_time": 5,
+          "status": "UNSET",
+          "attributes": {
+            "demo.decision": "hold"
+          },
+          "links": [
+            {
+              "trace_id": 42,
+              "span_id": 1,
+              "attributes": {
+                "demo.slot": "Reader 1"
+              }
+            },
+            {
+              "trace_id": 42,
+              "span_id": 2,
+              "attributes": {
+                "demo.slot": "Reader 2"
+              }
+            }
+          ],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 1,
+          "start_time": 1,
+          "end_time": 3,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 1",
+            "demo.vote": "yes"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 2,
+          "start_time": 1,
+          "end_time": 2,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 2",
+            "demo.vote": "no"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "review",
+          "trace_id": 42,
+          "span_id": 4,
+          "start_time": 0,
+          "end_time": 6,
+          "status": "UNSET",
+          "attributes": {},
+          "links": [],
+          "dropped_links": 0
+        }
+      ]
+    },
+    {
+      "name": "crossed",
+      "spans": [
+        {
+          "name": "edit",
+          "trace_id": 42,
+          "span_id": 3,
+          "start_time": 4,
+          "end_time": 5,
+          "status": "UNSET",
+          "attributes": {
+            "demo.decision": "hold"
+          },
+          "links": [
+            {
+              "trace_id": 42,
+              "span_id": 2,
+              "attributes": {
+                "demo.slot": "Reader 1"
+              }
+            },
+            {
+              "trace_id": 42,
+              "span_id": 1,
+              "attributes": {
+                "demo.slot": "Reader 2"
+              }
+            }
+          ],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 1,
+          "start_time": 1,
+          "end_time": 3,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 1",
+            "demo.vote": "yes"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 2,
+          "start_time": 1,
+          "end_time": 2,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 2",
+            "demo.vote": "no"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "review",
+          "trace_id": 42,
+          "span_id": 4,
+          "start_time": 0,
+          "end_time": 6,
+          "status": "UNSET",
+          "attributes": {},
+          "links": [],
+          "dropped_links": 0
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "spans": [
+        {
+          "name": "edit",
+          "trace_id": 42,
+          "span_id": 3,
+          "start_time": 4,
+          "end_time": 5,
+          "status": "UNSET",
+          "attributes": {
+            "demo.decision": "hold"
+          },
+          "links": [
+            {
+              "trace_id": 42,
+              "span_id": 1,
+              "attributes": {
+                "demo.slot": "Reader 1"
+              }
+            }
+          ],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 1,
+          "start_time": 1,
+          "end_time": 3,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 1",
+            "demo.vote": "yes"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 2,
+          "start_time": 1,
+          "end_time": 2,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 2",
+            "demo.vote": "no"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "review",
+          "trace_id": 42,
+          "span_id": 4,
+          "start_time": 0,
+          "end_time": 6,
+          "status": "UNSET",
+          "attributes": {},
+          "links": [],
+          "dropped_links": 0
+        }
+      ]
+    },
+    {
+      "name": "unresolved",
+      "spans": [
+        {
+          "name": "edit",
+          "trace_id": 42,
+          "span_id": 3,
+          "start_time": 4,
+          "end_time": 5,
+          "status": "UNSET",
+          "attributes": {
+            "demo.decision": "hold"
+          },
+          "links": [
+            {
+              "trace_id": 42,
+              "span_id": 1,
+              "attributes": {
+                "demo.slot": "Reader 1"
+              }
+            },
+            {
+              "trace_id": 42,
+              "span_id": 2,
+              "attributes": {
+                "demo.slot": "Reader 2"
+              }
+            }
+          ],
+          "dropped_links": 0
+        },
+        {
+          "name": "vote",
+          "trace_id": 42,
+          "span_id": 1,
+          "start_time": 1,
+          "end_time": 3,
+          "status": "UNSET",
+          "attributes": {
+            "demo.reader": "Reader 1",
+            "demo.vote": "yes"
+          },
+          "links": [],
+          "dropped_links": 0
+        },
+        {
+          "name": "review",
+          "trace_id": 42,
+          "span_id": 4,
+          "start_time": 0,
+          "end_time": 6,
+          "status": "UNSET",
+          "attributes": {},
+          "links": [],
+          "dropped_links": 0
+        }
+      ]
+    }
+  ]
+}
