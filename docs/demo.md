@@ -43,3 +43,39 @@ python -m agent_eval serve --lang en --db :memory:
 Select **Parallel pickups** and open `HO-01`. Event #2 requests `R-17`, but receipt #4 returns `R-42` under the same call ID `p1`. The candidate passes 2/5 cases. A successful demo run can show regressions or a blocked gate. For matrices, each candidate is compared with the first row. Use **Import JSON** to inspect this version’s `report.json` with its original verdicts. To score again, load the built-in example by name.
 
 选择 **Parallel pickups** 并打开 `HO-01`。第 2 个事件请求为 `R-17` 取件，第 4 个事件在同一调用编号 `p1` 下返回了 `R-42`。候选版通过 2/5 个用例。演示运行成功时，评测仍可显示回归或门禁拦截。多配置表以首行为基线。用工作台的 **导入 JSON** 只读复核本版本导出的 `report.json`。要重新评分，打开同名示例。
+
+### Additional local recipe: a retry is not a verified recovery · 重试不等于恢复成功
+
+A single GUI agent tries to add draft A once. A stale-frame guard rejects its first click. A new click of the same type can change the wrong widget. The guard's acceptance, action acknowledgement and changing UI state do not prove the task succeeded.
+
+This **synthetic** toy app starts empty. Each accepted action writes one object to its own ledger. An independent verifier records the write with its attempt ID and reads the target count after the agent's identical "Done." reply. In production this evidence must come from the application or a trusted audit, not the agent's claim or screenshot. The included script uses no model, browser, GUI, real account, or SkyDuplex adapter.
+
+Inspired by the distinction between post-rejection action progress and task success in [SkyDuplex's evaluator](https://github.com/lose4578/skyduplex/blob/9299ce449500d60b37a4f06068fcf54f530d5109/src/skydive/eval/batch0_eval.py#L1065-L1131), this example does not alter or measure that project's evaluator or imply a defect.
+
+#### Replay
+
+From the source root with Python 3.10+ and the standard library:
+
+```sh
+python3 -B -m examples.gui_guard > /tmp/gui-guard.json
+python3 -B -m agent_eval score /tmp/gui-guard.json --lang en --summary --gate
+python3 -B -m unittest tests.test_gui_guard -v
+```
+
+The intentionally mixed dataset blocks the gate with exit code **1**. For the full evidence and trace, omit `--summary`. Import the input JSON in the local workbench to inspect the evidence.
+
+| Case | Accepted click after rejection? | Independent app evidence | Task |
+| --- | --- | --- | --- |
+| GUI-01 | Yes | Draft A written once (#6); count 1 (#8) | pass |
+| GUI-02 | Yes | Toggle B changed (#6); draft count 0 (#8) | fail |
+| GUI-03 | No | No write; draft count 0 (#5) | fail |
+| GUI-04 | Yes | Write ledger and final state not captured | unknown |
+| GUI-05 | Not exercised (no rejection) | Draft A written once (#4); count 1 (#6) | pass |
+
+The middle column is a description of guard progress, **not** an outcome score or a reproduction of SkyDuplex's metric. In GUI-02 a same-type accepted click has the wrong business effect. `target` cites the actual write (#6), and `count` cites the final independent snapshot (#8). GUI-03 fails the required checks for the missing write and final count, although the absent write's target value remains unresolved. GUI-04 is explicitly marked incomplete; do not convert absent evidence into either a verified success or a known failure. GUI-05 is a first-pass control, not a successful recovery.
+
+Each attempt has a distinct `data.call_id`; the task's stable `data.intent_id` is shared. The `attempts` chain binds each click to its guard receipt. The `binding` chain binds an accepted attempt to exactly one observed write using the same IDs; the order, write count, write target and final independent state are checked separately. The test also changes a write's attempt ID to the rejected one, duplicates a write, and moves the confirmation before the write. All block the gate.
+
+#### 中文说明
+
+以上是独立合成台账，不是实际 GUI 录制，也不是 SkyDuplex 的模型或指标实测。五条记录中，正确重试和无拒绝的首轮对照通过，改错对象与未恢复失败，缺少独立证据的情况判为 unknown。无拒绝不计入恢复分母。各尝试有独立调用编号，并保留同一任务意图编号；由应用侧独立记录写入对象和最终数量，不能将界面改变、动作已接收或 Agent 自述成功当作业务验收。
